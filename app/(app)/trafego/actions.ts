@@ -58,3 +58,30 @@ export async function comentar(f: FormData): Promise<void> {
   await supabase.from("trafego_comentarios").insert({ conta_id: conta, semana, texto, autor_id: auth.user.id });
   revalidatePath("/trafego");
 }
+
+const ACESSOS = ["conta_anuncios", "business_manager", "pixel", "pagina_facebook", "instagram", "dominio", "plataforma_vendas"];
+const RESP = ["liberado", "pendente", "nao_se_aplica"];
+const texto = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max) || null;
+
+export async function salvarFicha(f: FormData): Promise<void> {
+  const conta = String(f.get("conta") ?? "");
+  if (!ID.test(conta)) return;
+  const supabase = await supabaseServer();
+  const { data: auth } = await usuarioAtual();
+  if (!auth.user) return;
+  const status: Record<string, string> = {};
+  for (const k of ACESSOS) { const v = String(f.get("ac_" + k) ?? ""); if (RESP.includes(v)) status[k] = v; }
+  await supabase.from("trafego_fichas").upsert({
+    conta_id: conta,
+    esteira: texto(f, "esteira", 4000),
+    acessos_obs: texto(f, "acessos_obs", 2000),
+    acessos_status: status,
+    pasta_criativos_url: texto(f, "pasta_criativos_url", 500),
+    cadencia_anuncios: texto(f, "cadencia_anuncios", 2000),
+    historico: texto(f, "historico", 6000),
+    pontos_atencao: texto(f, "pontos_atencao", 4000),
+    atualizado_em: new Date().toISOString(),
+    atualizado_por: auth.user.id,
+  }, { onConflict: "conta_id" });
+  revalidatePath(`/trafego/${conta}`);
+}

@@ -86,6 +86,7 @@ export default async function PaginaTrafego({ searchParams }: { searchParams: Pr
         {proxima <= atual
           ? <Link href={`/trafego?semana=${proxima}`} className="btn btn-ghost">Próxima semana →</Link>
           : <span className="btn btn-ghost opacity-40">Próxima semana →</span>}
+        <Link href="/trafego/pauta" className="btn">Pauta de segunda</Link>
         {!podeSemana && <span className="label">Só leitura: semana passada</span>}
       </div>
 
@@ -105,7 +106,7 @@ export default async function PaginaTrafego({ searchParams }: { searchParams: Pr
             <section key={c.id + (fid ?? "")} className="panel p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold">{c.nome}{fid ? <span className="ml-2 text-sm font-normal text-tx2">{f.funil}</span> : null}</h2>
+                  <h2 className="text-base font-semibold"><Link href={`/trafego/${c.id}`} className="hover:underline">{c.nome}</Link>{fid ? <span className="ml-2 text-sm font-normal text-tx2">{f.funil}</span> : null}</h2>
                   <p className="label !normal-case !tracking-normal">{f.produto_principal || f.funil}{ehContagem(f) ? "" : f.preco_produto != null ? ` · ${brl(num(f.preco_produto))}` : ""}</p>
                 </div>
                 {cor
