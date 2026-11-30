@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { salvarSemana } from "@/app/(app)/trafego/actions";
 
-export const COLUNAS = "grid grid-cols-[minmax(150px,1.5fr)_100px_90px_90px_110px_80px_110px_100px_80px_130px_90px] items-center gap-2";
+export const COLUNAS = "grid grid-cols-[minmax(140px,1.4fr)_100px_90px_90px_110px_80px_110px_100px_80px_130px_90px] items-center gap-2";
 
 export interface DadosLinha {
   contaId: string; frenteId: string | null; semana: string; rotulo: string; sub: string | null; funil: string;

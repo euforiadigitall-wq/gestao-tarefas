@@ -174,7 +174,7 @@ export default async function PaginaTrafego({ searchParams }: { searchParams: Pr
       {!erro && filtradas.length === 0 && <p className="mt-6 text-sm text-muted">Nenhuma conta com esses filtros.</p>}
 
       <div className="mt-5 overflow-x-auto">
-        <div className="min-w-[1180px]">
+        <div className="min-w-[1260px]">
           {filtradas.length > 0 && (
             <div className={`${COLUNAS} px-3 pb-1.5`}>
               <span className={cab}>Conta</span><span className={cab}>Funil</span><span className={`${cab} text-right`}>Preço</span><span className={`${cab} text-right`}>Meta</span>
