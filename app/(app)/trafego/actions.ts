@@ -14,8 +14,20 @@ export async function salvarSemana(f: FormData): Promise<void> {
   const semana = String(f.get("semana") ?? "");
   if (!ID.test(conta) || !DATA.test(semana) || (frenteRaw && !ID.test(frenteRaw))) return;
   const frente = frenteRaw || null;
-  const inv = lerNumero(String(f.get("investimento") ?? ""));
-  const vendas = lerNumero(String(f.get("vendas") ?? ""));
+
+  // Só grava o que veio no formulário (a mesma ação serve para números, criativos e semáforo manual)
+  const patch: Record<string, unknown> = {};
+  if (f.has("investimento")) patch.investimento = lerNumero(String(f.get("investimento") ?? ""));
+  if (f.has("vendas")) patch.vendas = lerNumero(String(f.get("vendas") ?? ""));
+  if (f.has("criativos")) {
+    const n = lerNumero(String(f.get("criativos") ?? ""));
+    patch.criativos_ativos = n == null ? null : Math.round(n);
+  }
+  if (f.has("semaforo")) {
+    const v = String(f.get("semaforo") ?? "");
+    patch.semaforo_manual = ["verde", "amarelo", "vermelho"].includes(v) ? v : null;
+  }
+  if (!Object.keys(patch).length) return;
 
   const supabase = await supabaseServer();
   const { data: auth } = await usuarioAtual();
@@ -26,7 +38,7 @@ export async function salvarSemana(f: FormData): Promise<void> {
     .filter("frente_id", frente ? "eq" : "is", frente ?? "null").maybeSingle();
 
   if (existente) {
-    await supabase.from("trafego_semanas").update({ investimento: inv, vendas, por_id: auth.user.id, em: new Date().toISOString() }).eq("id", existente.id);
+    await supabase.from("trafego_semanas").update({ ...patch, por_id: auth.user.id, em: new Date().toISOString() }).eq("id", existente.id);
   } else {
     // Primeira digitação da semana: grava a meta e o preço que valem agora (as semanas antigas não mudam)
     const [{ data: c }, { data: fr }, { data: cfg }] = await Promise.all([
@@ -38,7 +50,7 @@ export async function salvarSemana(f: FormData): Promise<void> {
     if (!base) return;
     const campos: FunilCampos = { ...base, preco_produto: base.preco_produto == null ? null : Number(base.preco_produto), cpa_meta: base.cpa_meta == null ? null : Number(base.cpa_meta) };
     await supabase.from("trafego_semanas").insert({
-      conta_id: conta, frente_id: frente, semana, investimento: inv, vendas,
+      conta_id: conta, frente_id: frente, semana, ...patch,
       cpa_meta_usada: cpaMeta(campos, (cfg ?? []) as Config[]),
       preco_usado: ehContagem(campos) ? null : campos.preco_produto,
       por_id: auth.user.id,

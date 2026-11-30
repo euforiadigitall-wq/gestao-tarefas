@@ -62,3 +62,16 @@ export const COR_CLASSE: Record<Cor, string> = {
   amarelo: "bg-goldbg text-gold",
   vermelho: "bg-dangerbg text-danger",
 };
+
+export const FUNIS: Record<string, string> = {
+  low_ticket: "Low ticket", vsl: "VSL", perpetuo: "Perpétuo", lancamento_pago: "Lançamento pago",
+  conversa: "Conversa", leads: "Leads", trial: "Start trial",
+};
+
+// Variação contra a semana anterior. Para CPA, subir é pior; para ROAS, subir é melhor.
+export function variacao(atual: number | null, antes: number | null, subirEhPior: boolean): { texto: string; pior: boolean | null } | null {
+  if (atual == null || antes == null || antes === 0) return null;
+  const d = (atual - antes) / antes;
+  if (Math.abs(d) < 0.005) return { texto: "=", pior: null };
+  return { texto: `${d > 0 ? "▲" : "▼"} ${Math.round(Math.abs(d) * 100)}%`, pior: subirEhPior ? d > 0 : d < 0 };
+}
