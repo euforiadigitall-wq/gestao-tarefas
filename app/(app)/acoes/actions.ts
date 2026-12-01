@@ -50,7 +50,7 @@ export async function detalhesTarefa(id: string): Promise<DetalheTarefa> {
   const [t, l, e] = await Promise.all([
     supabase.from("tarefas").select("notas").eq("id", id).maybeSingle(),
     supabase.from("links").select("id,titulo,url").eq("tarefa_id", id).order("criado_em"),
-    supabase.from("tarefa_etapas").select("ordem,nome,estado,prazo_previsto,concluida_em,responsavel:pessoas(nome)").eq("tarefa_id", id).order("ordem"),
+    supabase.from("tarefa_etapas").select("ordem,nome,estado,prazo_previsto,concluida_em,responsavel:pessoas!responsavel_id(nome)").eq("tarefa_id", id).order("ordem"),
   ]);
   if (t.error || !t.data) return { erro: "Não consegui abrir os detalhes. Atualize a página." };
   return {

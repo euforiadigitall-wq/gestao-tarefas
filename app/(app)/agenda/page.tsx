@@ -189,7 +189,7 @@ export default async function Agenda({
 
   let etapasQ = supabase
     .from("tarefa_etapas")
-    .select("id,ordem,nome,prazo_previsto,responsavel:pessoas(nome),tarefa:tarefas!inner(id,titulo,etapa_atual,status,arquivada_em,cliente_id,area_id,cliente:clientes(nome),area:areas(nome))")
+    .select("id,ordem,nome,prazo_previsto,responsavel:pessoas!responsavel_id(nome),tarefa:tarefas!inner(id,titulo,etapa_atual,status,arquivada_em,cliente_id,area_id,cliente:clientes(nome),area:areas(nome))")
     .is("concluida_em", null)
     .gte("prazo_previsto", ini)
     .lte("prazo_previsto", fim)
