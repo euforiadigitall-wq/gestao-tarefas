@@ -18,6 +18,7 @@ import { previaRecorrente, type RegraRecorrente } from "@/lib/recorrentes";
 import { etiquetasDeTarefas } from "@/lib/lancfiltro";
 import { filtroResponsavel } from "@/lib/responsavel";
 import { corTag } from "@/lib/lancamentos";
+import { soVisiveisNoDia } from "@/lib/visivel-no-dia";
 import { pessoaAtual, supabaseServer, usuarioAtual } from "@/lib/supabase/server";
 import type { Area, EtiquetaLanc, LancamentoOpcao, Opcao, Pessoa, TarefaLink, TarefaView } from "@/lib/tipos";
 import { TituloTarefa } from "@/components/TituloTarefa";
@@ -214,9 +215,11 @@ export default async function Agenda({
     filtrar(supabase.from("v_tarefas").select(colunas).eq("atrasada", true).order("prazo_vez", { ascending: true }).limit(100)),
   ]);
 
-  const atrasadasRows = (atrasadasRes.data ?? []) as unknown as TarefaRow[];
+  const souSocia = !!eu?.socia;
+  const atrasadasRows = await soVisiveisNoDia(supabase, (atrasadasRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia);
   const atrasadasIds = new Set(atrasadasRows.map((t) => t.id));
-  const etapasRows = (etapasRes.data ?? []) as unknown as EtapaRow[];
+  const etapasRows = await soVisiveisNoDia(supabase, (etapasRes.data ?? []) as unknown as EtapaRow[], (e) => e.tarefa.id, souSocia);
+  const simplesRows = await soVisiveisNoDia(supabase, (simplesRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia);
   const tagsEtapas = await etiquetasDeTarefas(supabase, etapasRows.map((e) => e.tarefa.id));
 
   const itens: Item[] = [];
@@ -233,7 +236,7 @@ export default async function Agenda({
       quem: primeiro(e.responsavel?.nome ?? null), rotulo: e.nome, futuro: t.etapa_atual !== null && e.ordem > t.etapa_atual, data: e.prazo_previsto, lancamentos: tagsEtapas.get(t.id) ?? null,
     });
   }
-  for (const t of (simplesRes.data ?? []) as unknown as TarefaRow[]) {
+  for (const t of simplesRows) {
     itens.push({ chave: `t-${t.id}`, tarefaId: t.id, titulo: t.titulo, cliente: t.cliente, area: t.area, quem: primeiro(t.responsavel), rotulo: null, futuro: false, data: t.prazo, horario: t.horario, movel: true, lancamentos: t.lancamentos });
   }
   // Prévia das recorrentes: o que ainda vai ser gerado nesse período (cada um vê as regras em que é responsável; admin vê todas)

@@ -7,6 +7,7 @@ import { TarefaCard } from "@/components/TarefaCard";
 import { TrocarPessoa } from "@/components/TrocarPessoa";
 import { dataExtensa, hojeSP } from "@/lib/datas";
 import { etiquetasDeTarefas } from "@/lib/lancfiltro";
+import { soVisiveisNoDia, diaOculto } from "@/lib/visivel-no-dia";
 import { pessoaAtual, supabaseServer, usuarioAtual } from "@/lib/supabase/server";
 import type { Area, LancamentoOpcao, ModeloPeca, Opcao, PapelCliente, Pessoa, TarefaFila, TarefaLink, TarefaView } from "@/lib/tipos";
 
@@ -98,9 +99,11 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
       .limit(100),
   ]);
   const lancsOpcoes = ((lancRes.data ?? []) as LancamentoOpcao[]).filter((l) => l.codigo);
-  const itensLanc = ((itensRes.data ?? []) as unknown as (Omit<ItemLanc, "pessoa"> & { pessoa: { nome: string } | null; lancamento: { codigo: string; cor: string } })[]);
+  const ocultarItens = await diaOculto(supabase, alvo, !!eu?.socia);
+  const itensLanc = ocultarItens ? [] : ((itensRes.data ?? []) as unknown as (Omit<ItemLanc, "pessoa"> & { pessoa: { nome: string } | null; lancamento: { codigo: string; cor: string } })[]);
 
-  const tarefas = (tarefasRes.data ?? []) as unknown as TarefaView[];
+  const souSocia = !!eu?.socia;
+  const tarefas = await soVisiveisNoDia(supabase, (tarefasRes.data ?? []) as unknown as TarefaView[], (t) => t.id, souSocia);
   const { data: linksData } = tarefas.length
     ? await supabase.from("links").select("id,tarefa_id,titulo,url").in("tarefa_id", tarefas.map((t) => t.id)).order("criado_em")
     : { data: [] as TarefaLink[] };
@@ -114,11 +117,12 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
   const naVez = abertas.filter((t) => !dia(t) || (dia(t) as string) <= hoje);
   const proximas = abertas.filter((t) => dia(t) && (dia(t) as string) > hoje);
 
+  const filaVisivel = await soVisiveisNoDia(supabase, (filaRes.data ?? []) as unknown as EtapaFila[], (e) => e.tarefa.id, souSocia);
   const tagsFila = await etiquetasDeTarefas(
     supabase,
-    ((filaRes.data ?? []) as unknown as EtapaFila[]).map((e) => e.tarefa.id),
+    filaVisivel.map((e) => e.tarefa.id),
   );
-  const fila: TarefaFila[] = ((filaRes.data ?? []) as unknown as EtapaFila[])
+  const fila: TarefaFila[] = filaVisivel
     .filter((e) => e.tarefa.status !== "concluida" && !e.tarefa.arquivada_em && e.tarefa.etapa_atual !== null && e.ordem > e.tarefa.etapa_atual)
     .map((e) => ({ id: e.id, tarefa_id: e.tarefa.id, titulo: e.tarefa.titulo, cliente: e.tarefa.cliente?.nome ?? null, acao: e.nome, prazo: e.prazo_previsto, lancamentos: tagsFila.get(e.tarefa.id) ?? null }))
     .sort((a, b) => (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999"));
