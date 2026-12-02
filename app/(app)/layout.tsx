@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BarChart3, BookOpen, Gauge, ClipboardCheck, Search, CalendarRange, History, KanbanSquare, Repeat, Rocket, ShieldCheck, Sun, UserRound, Users } from "lucide-react";
+import { BarraAbas, type AtalhoMais } from "@/components/BarraAbas";
 import { BuscaTopo } from "@/components/BuscaTopo";
 import { Logo } from "@/components/Logo";
 import { NavLink } from "@/components/NavLink";
@@ -34,6 +35,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const primeiro = (pessoa.apelido || pessoa.nome).split(" ")[0];
   const iniciais = (pessoa.apelido || pessoa.nome).slice(0, 2).toUpperCase();
 
+  const ehAdmin = pessoa.papel === "admin";
+  const extras: AtalhoMais[] = [
+    { href: "/historico", nome: "Histórico", icone: <History size={17} /> },
+    { href: "/lancamentos", nome: "Lançamentos", icone: <Rocket size={17} /> },
+    ...(papelTrafego ? [{ href: "/trafego", nome: "Tráfego", icone: <Gauge size={17} /> }] : []),
+    ...(ehAdmin
+      ? [
+          { href: "/reunioes", nome: "Reuniões", icone: <ClipboardCheck size={17} /> },
+          { href: "/metricas", nome: "Métricas", icone: <BarChart3 size={17} /> },
+          { href: "/base-arco", nome: "Base Arco", icone: <BookOpen size={17} /> },
+          { href: "/recorrentes", nome: "Recorrentes", icone: <Repeat size={17} /> },
+          { href: "/admin", nome: "Admin", icone: <ShieldCheck size={17} /> },
+        ]
+      : []),
+    { href: "/conta", nome: "Minha conta", icone: <UserRound size={17} /> },
+  ];
+
   return (
     <div className="mx-auto flex min-h-screen max-w-[1400px]">
       <aside className="sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col border-r border-[var(--line)] px-4 py-5 md:flex">
@@ -66,7 +84,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3 md:justify-end">
+        <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3 md:justify-end md:px-5">
           <div className="md:hidden"><Logo compacto /></div>
           <BuscaTopo />
           <div className="flex items-center gap-1">
@@ -74,43 +92,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <Link href="/busca" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Buscar" title="Buscar">
               <Search size={16} />
             </Link>
-            <Link href="/quadro" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Quadro" title="Quadro">
-              <KanbanSquare size={16} />
-            </Link>
-            <Link href="/agenda" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Agenda" title="Agenda">
-              <CalendarRange size={16} />
-            </Link>
-            <Link href="/lancamentos" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Lançamentos" title="Lançamentos">
-              <Rocket size={16} />
-            </Link>
-            <Link href="/clientes" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Clientes" title="Clientes">
-              <Users size={17} />
-            </Link>
-            <Link href="/historico" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Histórico" title="Histórico">
-              <History size={16} />
-            </Link>
-            {pessoa.papel === "admin" && (
-              <Link href="/metricas" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Métricas" title="Métricas">
-                <BarChart3 size={16} />
-              </Link>
-            )}
-            {pessoa.papel === "admin" && (
-              <Link href="/base-arco" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Base Arco" title="Base Arco">
-                <BookOpen size={17} />
-              </Link>
-            )}
-            {pessoa.papel === "admin" && (
-              <Link href="/admin" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Admin" title="Admin">
-                <ShieldCheck size={16} />
-              </Link>
-            )}
-            <Link href="/conta" className="btn btn-ghost !h-9 !w-9 !px-0 md:hidden" aria-label="Minha conta" title="Minha conta">
-              <UserRound size={16} />
-            </Link>
-            <div className="md:hidden"><SairBtn /></div>
           </div>
         </header>
-        <main className="flex-1 px-5 py-7 md:px-9">{children}</main>
+        <main className="flex-1 px-4 py-6 pb-[calc(88px+env(safe-area-inset-bottom))] md:px-9 md:py-7 md:pb-7">{children}</main>
+        <BarraAbas extras={extras} rodape={<SairBtn rotulo />} />
       </div>
     </div>
   );

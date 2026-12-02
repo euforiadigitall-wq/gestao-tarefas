@@ -393,7 +393,30 @@ export default async function Agenda({
       )}
 
       {visao === "mes" && (
-        <div className="-mx-5 mt-7 overflow-x-auto px-5 pb-2 md:-mx-9 md:px-9">
+        <div className="mt-6 md:hidden" aria-label="Mês">
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {SEMANA_CURTA.map((n, idx) => (
+              <div key={n} className={`label !text-[10px] ${idx > 4 ? "!text-tx3" : ""}`}>{n}</div>
+            ))}
+            {diasGrade.map((d, idx) => {
+              const qtd = porDia(d).length;
+              const fora = d.slice(0, 7) !== data.slice(0, 7);
+              const ehHoje = d === hoje;
+              return (
+                <Link key={d} href={href({ visao: "dia", data: d })} aria-label={`${diaSemanaLongo(d)}, ${ddmm(d)}: ${qtd} ${qtd === 1 ? "item" : "itens"}`}
+                  className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-lg border text-sm ${ehHoje ? "border-[var(--gold)] bg-goldbg/40 font-medium" : "border-[var(--line)]"} ${idx % 7 > 4 ? "bg-panel2/60" : ""} ${fora ? "opacity-40" : ""}`}>
+                  <span className="mono text-[13px]">{diaDoMes(d)}</span>
+                  <span className={`mono min-w-5 rounded-full px-1 text-[10px] leading-4 ${qtd ? "bg-panel2 text-tx" : "text-transparent"}`}>{qtd || 0}</span>
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-tx3">Toque num dia para ver as tarefas dele.</p>
+        </div>
+      )}
+
+      {visao === "mes" && (
+        <div className="-mx-5 mt-7 hidden overflow-x-auto px-5 pb-2 md:-mx-9 md:block md:px-9">
           <div className="min-w-[840px] overflow-hidden rounded-xl border border-[var(--line)] bg-panel">
             <div className="grid grid-cols-7 border-b border-[var(--line)] bg-panel2">
               {SEMANA_CURTA.map((n, idx) => (

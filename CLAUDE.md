@@ -21,4 +21,5 @@ Sistema interno de tarefas e lançamentos da EuforIA Digital. Substitui o ClickU
 
 ## Estado
 - Pronto: login, esqueci/nova senha, tela Hoje (atrasadas, na sua vez, na fila), tarefa simples, concluir, concluir etapa, devolver com motivo, ver o dia de outra pessoa (admin).
+- Celular (02/12/2026): barra de abas fixa embaixo (Hoje, Agenda, Quadro, Clientes e Mais) em `components/BarraAbas.tsx`, cabeçalho enxuto e mês da Agenda em grade compacta (toque no dia abre a visão Dia). A barra lateral continua só no computador
 - Próximo: criar tarefa com esteira (admin), Quadro, Cronograma, lançamentos, Admin (pessoas, acessos, tipos de peça, papéis por cliente), seleção em massa, colar lista, comentários, busca, visão por cliente.
