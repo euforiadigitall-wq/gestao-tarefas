@@ -25,7 +25,7 @@ export default async function PaginaReunioes() {
   const supabase = await supabaseServer();
 
   const [reuRes, itRes, pesRes] = await Promise.all([
-    supabase.from("reunioes").select("id,titulo,data,tipo,status,resumo,cliente:clientes(nome)").eq("status", "pendente").eq("tipo", "interna").order("data", { ascending: false }).limit(30),
+    supabase.from("reunioes").select("id,titulo,data,tipo,status,resumo,cliente:clientes(nome)").eq("status", "pendente").order("data", { ascending: false }).limit(30),
     supabase.from("reuniao_itens").select("id,reuniao_id,titulo,responsavel_id,responsavel_texto,prazo,destino,notas,status,ordem").eq("status", "proposta").order("ordem"),
     supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome"),
   ]);
@@ -42,7 +42,7 @@ export default async function PaginaReunioes() {
 
   return (
     <div className="mx-auto max-w-[1000px]">
-      <p className="label">Tarefas das reuniões internas, esperando aprovação. As reuniões do Arco são aprovadas no Portal Arco</p>
+      <p className="label">Tarefas das reuniões esperando aprovação. Nas reuniões do Arco, os itens da cliente são aprovados no Portal Arco e só os da equipe passam por aqui</p>
       <h1 className="mt-1.5 text-[30px] font-semibold leading-none tracking-tight">Reuniões</h1>
 
       {reuRes.error && (
@@ -51,7 +51,7 @@ export default async function PaginaReunioes() {
         </p>
       )}
       {!reuRes.error && reunioes.length === 0 && (
-        <p className="mt-6 text-sm text-muted">Nenhuma reunião interna esperando aprovação.</p>
+        <p className="mt-6 text-sm text-muted">Nenhuma reunião esperando aprovação.</p>
       )}
 
       <div className="mt-6 space-y-8">
