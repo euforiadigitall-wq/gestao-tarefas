@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 interface Item {
   id: string; reuniao_id: string; titulo: string; responsavel_id: string | null; responsavel_texto: string | null;
-  prazo: string | null; destino: "equipe" | "cliente"; notas: string | null; status: string; ordem: number;
+  prazo: string | null; destino: "equipe" | "cliente"; notas: string | null; status: string; ordem: number; co_responsaveis: string[] | null;
 }
 interface Reuniao {
   id: string; titulo: string; data: string; tipo: "interna" | "arco"; status: string; resumo: string | null;
@@ -26,7 +26,7 @@ export default async function PaginaReunioes() {
 
   const [reuRes, itRes, pesRes] = await Promise.all([
     supabase.from("reunioes").select("id,titulo,data,tipo,status,resumo,cliente:clientes(nome)").eq("status", "pendente").order("data", { ascending: false }).limit(30),
-    supabase.from("reuniao_itens").select("id,reuniao_id,titulo,responsavel_id,responsavel_texto,prazo,destino,notas,status,ordem").eq("status", "proposta").order("ordem"),
+    supabase.from("reuniao_itens").select("id,reuniao_id,titulo,responsavel_id,responsavel_texto,prazo,destino,notas,status,ordem,co_responsaveis").eq("status", "proposta").order("ordem"),
     supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome"),
   ]);
   const reunioes = (reuRes.data ?? []) as unknown as Reuniao[];
@@ -78,6 +78,16 @@ export default async function PaginaReunioes() {
                       <option value="equipe">Equipe</option>
                       <option value="cliente">Cliente (Portal)</option>
                     </select>
+                    <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-4">
+                      <legend className="sr-only">Mais responsáveis</legend>
+                      <span className="text-xs text-muted">Também com:</span>
+                      {pessoas.filter((p) => p.id !== i.responsavel_id).map((p) => (
+                        <label key={p.id} className="flex items-center gap-1.5 text-xs">
+                          <input type="checkbox" name="co" value={p.id} defaultChecked={(i.co_responsaveis ?? []).includes(p.id)} />
+                          {p.nome.split(" ")[0]}
+                        </label>
+                      ))}
+                    </fieldset>
                     <div className="flex gap-2 sm:col-span-4">
                       <button className="btn btn-ghost !h-8" type="submit">Salvar</button>
                       <button className="btn !h-8 !text-danger" formAction={removerItem} type="submit">Remover</button>
@@ -114,7 +124,7 @@ export default async function PaginaReunioes() {
                 </form>
                 {semResp && <span className="text-xs text-danger">Todo item da equipe precisa de responsável. Salve depois de escolher.</span>}
               </div>
-              <p className="mt-3 text-xs text-muted">Salve cada linha editada antes de aprovar. Itens para o cliente ficam guardados para o Portal Arco.</p>
+              <p className="mt-3 text-xs text-muted">Salve cada linha editada antes de aprovar. Com mais de uma pessoa marcada, nasce uma tarefa só e qualquer uma conclui por todas. Itens para o cliente ficam guardados para o Portal Arco.</p>
             </section>
           );
         })}

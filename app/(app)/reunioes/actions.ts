@@ -21,11 +21,15 @@ export async function salvarItem(f: FormData) {
   const resp = String(f.get("responsavel") ?? "");
   const prazo = String(f.get("prazo") ?? "");
   const destino = f.get("destino") === "cliente" ? "cliente" : "equipe";
+  const principal = ID.test(resp) ? resp : null;
+  // Mais responsáveis: sem repetir o principal nem id inválido.
+  const co = [...new Set(f.getAll("co").map(String))].filter((x) => ID.test(x) && x !== principal).slice(0, 10);
   const supabase = await admin();
   if (!supabase) return;
   await supabase.from("reuniao_itens").update({
     titulo, destino,
-    responsavel_id: ID.test(resp) ? resp : null,
+    co_responsaveis: co,
+    responsavel_id: principal,
     prazo: DATA.test(prazo) ? prazo : null,
     notas: String(f.get("notas") ?? "").trim().slice(0, 600) || null,
   }).eq("id", id).eq("status", "proposta");
