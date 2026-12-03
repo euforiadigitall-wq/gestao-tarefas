@@ -89,11 +89,17 @@ export const PAPEIS_CLIENTE = [
   { codigo: "copy", nome: "Copy" },
   { codigo: "aprovador", nome: "Aprovação" },
   { codigo: "design", nome: "Design" },
-  { codigo: "social", nome: "Publicação e disparo" },
+  { codigo: "social", nome: "Publicação orgânica" },
+  { codigo: "trafego", nome: "Publicação de anúncio" },
+  { codigo: "disparo", nome: "Disparo" },
   { codigo: "site", nome: "Site" },
   { codigo: "dev", nome: "Dev" },
   { codigo: "calendario", nome: "Calendário editorial" },
 ] as const;
+
+// Funções que a equipe de um lançamento aceita (o banco só guarda estas seis)
+const PAPEIS_DE_LANCAMENTO = ["copy", "aprovador", "design", "social", "site", "dev"];
+export const PAPEIS_LANCAMENTO = PAPEIS_CLIENTE.filter((p) => PAPEIS_DE_LANCAMENTO.includes(p.codigo));
 
 export interface ModeloPeca {
   id: string;

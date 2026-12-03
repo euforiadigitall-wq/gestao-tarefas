@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,6 +23,10 @@ export async function salvarItem(f: FormData) {
   const prazo = String(f.get("prazo") ?? "");
   const destino = f.get("destino") === "cliente" ? "cliente" : "equipe";
   const principal = ID.test(resp) ? resp : null;
+  // Tipo de peça (esteira): só para item da equipe. Quantidade = quantos cards nascem.
+  const modeloBruto = String(f.get("modelo") ?? "");
+  const modelo = destino === "equipe" && ID.test(modeloBruto) ? modeloBruto : null;
+  const quantidade = modelo ? Math.min(100, Math.max(1, Math.round(Number(f.get("quantidade")) || 1))) : 1;
   // Mais responsáveis: sem repetir o principal nem id inválido.
   const co = [...new Set(f.getAll("co").map(String))].filter((x) => ID.test(x) && x !== principal).slice(0, 10);
   const supabase = await admin();
@@ -29,6 +34,8 @@ export async function salvarItem(f: FormData) {
   await supabase.from("reuniao_itens").update({
     titulo, destino,
     co_responsaveis: co,
+    modelo_id: modelo,
+    quantidade,
     responsavel_id: principal,
     prazo: DATA.test(prazo) ? prazo : null,
     notas: String(f.get("notas") ?? "").trim().slice(0, 600) || null,
@@ -69,7 +76,11 @@ export async function aprovarReuniao(f: FormData) {
   const supabase = await admin();
   if (!supabase) return;
   const { error } = await supabase.rpc("aprovar_reuniao", { p_reuniao: id });
-  if (error) console.error("[reunioes] aprovar:", error.message);
+  if (error) {
+    console.error("[reunioes] aprovar:", error.message);
+    // A aprovação é do tipo tudo ou nada: o erro (ex.: "defina quem faz o papel: social") aparece no topo da página.
+    redirect(`/reunioes?erro=${encodeURIComponent(error.message.slice(0, 300))}`);
+  }
   atualizar();
 }
 

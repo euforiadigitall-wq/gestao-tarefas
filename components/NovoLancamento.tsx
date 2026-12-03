@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { criarLancamento } from "@/app/(app)/lancamentos/actions";
 import { CORES_TAG, ETAPAS } from "@/lib/lancamentos";
-import { PAPEIS_CLIENTE, type Opcao } from "@/lib/tipos";
+import { PAPEIS_LANCAMENTO, type Opcao } from "@/lib/tipos";
 
 export interface CopiaLancamento { clienteId: string; cor: string; etapas: string[]; promocao: boolean; equipe: Record<string, string>; deNome: string }
 
@@ -110,7 +110,7 @@ export function NovoLancamento({ clientes, pessoas, copia }: { clientes: Opcao[]
       <div>
         <p className="label mb-2">Equipe deste lançamento</p>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {PAPEIS_CLIENTE.map((p) => (
+          {PAPEIS_LANCAMENTO.map((p) => (
             <div key={p.codigo}>
               <label htmlFor={`nl-p-${p.codigo}`} className="mb-1.5 block text-[13px] text-tx2">{p.nome}</label>
               <select id={`nl-p-${p.codigo}`} className="field !h-9" value={equipe[p.codigo] ?? ""} onChange={(e) => setEquipe((s) => ({ ...s, [p.codigo]: e.target.value }))}>

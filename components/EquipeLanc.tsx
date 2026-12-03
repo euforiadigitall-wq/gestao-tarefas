@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { definirEquipe } from "@/app/(app)/lancamentos/actions";
-import { PAPEIS_CLIENTE, type Opcao } from "@/lib/tipos";
+import { PAPEIS_LANCAMENTO, type Opcao } from "@/lib/tipos";
 
 // Quem faz cada função neste lançamento. Admin troca aqui; os itens ainda abertos acompanham.
 export function EquipeLanc({
@@ -23,7 +23,7 @@ export function EquipeLanc({
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {PAPEIS_CLIENTE.map((p) => (
+        {PAPEIS_LANCAMENTO.map((p) => (
           <div key={p.codigo}>
             <p className="mb-1.5 text-[13px] text-tx2">{p.nome}</p>
             {admin ? (

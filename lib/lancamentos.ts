@@ -17,8 +17,8 @@ export const etapaNoTitulo = (id: string) => nomeEtapa(id).toLowerCase();
 export const TIPOS_ENTREGAVEL = [
   { id: "mensagens", nome: "Mensagens", plural: "mensagens", modelo: "Mensagem ou e-mail" },
   { id: "emails", nome: "E-mails", plural: "e-mails", modelo: "Mensagem ou e-mail" },
-  { id: "anuncios", nome: "Anúncios", plural: "anúncios", modelo: "Post ou anúncio" },
-  { id: "posts_stories", nome: "Posts e stories", plural: "posts e stories", modelo: "Post ou anúncio" },
+  { id: "anuncios", nome: "Anúncios", plural: "anúncios", modelo: "Anúncio" },
+  { id: "posts_stories", nome: "Posts e stories", plural: "posts e stories", modelo: "Post orgânico" },
   { id: "paginas", nome: "Páginas", plural: "páginas", modelo: "Site extra" },
   { id: "manychat", nome: "ManyChat", plural: "fluxos de ManyChat", modelo: "Site extra" },
   { id: "site_principal", nome: "Site principal", plural: "itens do site principal", modelo: "Site extra" },
