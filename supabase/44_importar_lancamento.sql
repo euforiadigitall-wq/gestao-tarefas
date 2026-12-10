@@ -61,7 +61,7 @@ begin
     select count(*) into v_n_etapas from gestao.tarefa_etapas where tarefa_id = v_tarefa;
 
     if v_datas is not null then
-      -- uma data por etapa da peça, em ordem: cada etapa recebe os dias úteis entre a data anterior e a dela (mínimo 1)
+      -- uma data por etapa da peça, em ordem: cada etapa recebe os dias úteis entre a data anterior e a dela (0 se for no mesmo dia)
       if array_length(v_datas, 1) <> v_n_etapas then
         raise exception 'a peça "%" tem % etapas, mas "Datas das etapas" tem % datas', e ->> 'titulo', v_n_etapas, array_length(v_datas, 1);
       end if;
@@ -70,7 +70,7 @@ begin
       for v_i in 1..v_n_etapas loop
         select count(*) into v_dias from generate_series(v_ant + 1, v_datas[v_i], interval '1 day') d
          where extract(isodow from d) < 6;
-        update gestao.tarefa_etapas set sla_dias_uteis = greatest(1, v_dias) where tarefa_id = v_tarefa and ordem = (select ordem from gestao.tarefa_etapas where tarefa_id = v_tarefa order by ordem offset v_i - 1 limit 1);
+        update gestao.tarefa_etapas set sla_dias_uteis = greatest(0, v_dias) where tarefa_id = v_tarefa and ordem = (select ordem from gestao.tarefa_etapas where tarefa_id = v_tarefa order by ordem offset v_i - 1 limit 1);
         v_ant := greatest(v_ant, v_datas[v_i]);
       end loop;
       perform gestao._recalcular_prazos(v_tarefa);
