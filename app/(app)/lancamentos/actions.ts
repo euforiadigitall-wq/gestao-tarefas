@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import readExcelFile from "read-excel-file/node";
+import { montarImportacao } from "@/lib/importar-lancamento";
 import { CORES_TAG, ETAPAS, TIPOS_ENTREGAVEL, tituloEntregavel } from "@/lib/lancamentos";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -155,4 +157,93 @@ export async function excluirEntregavel(id: string, lancamentoId: string): Promi
   if (error) return { erro: traduzir(error.message) };
   revalidarTudo(lancamentoId);
   return {};
+}
+
+// ---------- Importar lançamento inteiro de uma planilha .xlsx (script 44) ----------
+
+export interface PreviaImportacao {
+  lancamento: { nome: string; codigo: string; cor: string; cliente: string; etapas: string[]; abertura: string | null; fechamento: string | null };
+  cartoes: { titulo: string; etapa: string; peca: string; quem: string; prazoPedido: string | null; prazoFinal: string | null }[];
+  tarefas: { titulo: string; quem: string; prazo: string | null; horario: string | null }[];
+  ignoradas: { titulo: string; motivo: string }[];
+  checklist: number;
+}
+export interface ResultadoPlanilha { erro?: string; erros?: string[]; previa?: PreviaImportacao; id?: string }
+
+const TAM_MAX_XLSX = 900_000;
+
+export async function importarPlanilhaLancamento(fd: FormData, confirmar: boolean): Promise<ResultadoPlanilha> {
+  const supabase = await supabaseServer();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { erro: "Sua sessão expirou. Entre de novo." };
+  const { data: eu } = await supabase.from("pessoas").select("papel").eq("id", auth.user.id).maybeSingle();
+  if (eu?.papel !== "admin") return { erro: "Só admin importa um lançamento." };
+
+  const arq = fd.get("arquivo");
+  if (!(arq instanceof File) || arq.size === 0) return { erro: "Escolha o arquivo .xlsx." };
+  if (!arq.name.toLowerCase().endsWith(".xlsx")) return { erro: "Use um arquivo .xlsx (Excel ou Google Planilhas > Baixar > .xlsx)." };
+  if (arq.size > TAM_MAX_XLSX) return { erro: "Arquivo grande demais. Tire imagens e abas que não fazem parte da importação." };
+
+  let abas;
+  try {
+    abas = await readExcelFile(Buffer.from(await arq.arrayBuffer()));
+  } catch {
+    return { erro: "Não consegui abrir o arquivo. Confira se é um .xlsx válido." };
+  }
+
+  const [pes, cli, mod] = await Promise.all([
+    supabase.from("pessoas").select("id,nome,apelido").eq("ativo", true),
+    supabase.from("clientes").select("id,nome").eq("ativo", true),
+    supabase.from("modelos_peca").select("id,nome").eq("ativo", true),
+  ]);
+  if (pes.error || cli.error || mod.error) return { erro: "Não consegui carregar os cadastros. Atualize a página e tente de novo." };
+
+  const m = montarImportacao(abas.map((a) => ({ sheet: a.sheet, data: a.data as unknown[][] })), {
+    pessoas: (pes.data ?? []) as { id: string; nome: string; apelido: string | null }[],
+    clientes: (cli.data ?? []) as { id: string; nome: string }[],
+    modelos: (mod.data ?? []) as { id: string; nome: string }[],
+  });
+  if (!m.pacote) return { erros: m.erros.slice(0, 40), erro: m.erros.length > 40 ? `Mostrando 40 de ${m.erros.length} problemas.` : undefined };
+  const pacote = m.pacote;
+
+  const { data, error } = await supabase.rpc("importar_lancamento", { p_payload: pacote, p_confirmar: confirmar });
+
+  let res: { lancamento_id: string; cartoes: { titulo: string; etapa: string; peca: string; quem: string | null; prazo_pedido: string | null; prazo_final: string | null }[]; tarefas: number; checklist: number } | null = null;
+  if (error) {
+    const msg = error.message ?? "";
+    if (!confirmar && msg.startsWith("PREVIA:")) {
+      try { res = JSON.parse(msg.slice("PREVIA:".length)); } catch { return { erro: "A prévia voltou ilegível. Tente de novo." }; }
+    } else if (msg.includes("defina quem faz")) {
+      return { erro: `Falta definir quem faz uma função da esteira (${msg.split(":").slice(1).join(":").trim()}). Preencha a coluna na planilha ou defina o padrão em Admin > Papéis.` };
+    } else if (msg.includes("ja existe um lancamento")) {
+      return { erro: `Já existe um lançamento com o código "${pacote.lancamento.codigo}". Troque o código na planilha.` };
+    } else if (msg.includes("schema cache") || msg.includes("Could not find the function")) {
+      return { erro: "O script 44 ainda não foi rodado no Supabase. Rode supabase/44_importar_lancamento.sql e tente de novo." };
+    } else {
+      return { erro: `${traduzir(msg)} Nada foi gravado. (${msg.slice(0, 160)})` };
+    }
+  } else if (!confirmar) {
+    return { erro: "A prévia deveria desfazer tudo e não desfez. Nada foi confirmado; avise a Iza." };
+  } else {
+    res = data as typeof res;
+  }
+  if (!res) return { erro: "Resposta vazia do banco. Nada foi confirmado." };
+
+  if (confirmar) revalidarTudo(res.lancamento_id);
+
+  const nome = (id: string) => m.nomes[id] ?? "?";
+  return {
+    id: confirmar ? res.lancamento_id : undefined,
+    previa: {
+      lancamento: {
+        nome: pacote.lancamento.nome, codigo: pacote.lancamento.codigo, cor: pacote.lancamento.cor,
+        cliente: ((cli.data ?? []) as { id: string; nome: string }[]).find((c) => c.id === pacote.lancamento.cliente_id)?.nome ?? "",
+        etapas: pacote.lancamento.etapas, abertura: pacote.lancamento.data_abertura, fechamento: pacote.lancamento.data_fechamento,
+      },
+      cartoes: res.cartoes.map((c) => ({ titulo: c.titulo, etapa: c.etapa, peca: c.peca, quem: c.quem ?? "", prazoPedido: c.prazo_pedido, prazoFinal: c.prazo_final })),
+      tarefas: pacote.tarefas.map((t) => ({ titulo: t.titulo, quem: nome(t.responsavel_id), prazo: t.prazo, horario: t.horario })),
+      ignoradas: m.ignoradas,
+      checklist: res.checklist,
+    },
+  };
 }

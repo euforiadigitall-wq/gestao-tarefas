@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ImportarExportar } from "@/components/ImportarExportar";
+import { ImportarLancamento } from "@/components/ImportarLancamento";
 import { NovoLancamento, type CopiaLancamento } from "@/components/NovoLancamento";
 import { Etiqueta } from "@/components/Etiqueta";
 import { ddmm, hojeSP } from "@/lib/datas";
@@ -136,8 +137,9 @@ export default async function Lancamentos({ searchParams }: { searchParams: Prom
         {admin && <NovoLancamento key={copiar ?? "novo"} copia={copia} clientes={(clientesRes.data ?? []) as Opcao[]} pessoas={(pessoasRes.data ?? []) as Opcao[]} />}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-2">
         <ImportarExportar admin={admin} />
+        {admin && <ImportarLancamento />}
       </div>
 
       {falhou && (
