@@ -16,7 +16,7 @@ export interface Catalogos {
 
 export interface PacoteEntregavel {
   etapa: string; tipo: string; quantidade: number; rotulo: string; titulo: string;
-  modelo_id: string; responsaveis: Record<string, string>; prazo: string | null; notas: string | null;
+  modelo_id: string; responsaveis: Record<string, string>; prazo: string | null; datas: string[] | null; notas: string | null;
 }
 export interface PacoteTarefa { titulo: string; responsavel_id: string; prazo: string | null; horario: string | null; notas: string | null }
 export interface Pacote {
@@ -194,6 +194,15 @@ export function montarImportacao(abas: Aba[], cat: Catalogos): Montagem {
       }
       const prazo = lerDataCelula(c("Prazo final"));
       if (prazo === "invalida") erros.push(`${onde}: prazo final inválido (use dd/mm/aaaa).`);
+      // "Datas das etapas": uma data por etapa da peça, em ordem, separadas por ponto e vírgula (ex.: 18/12; 07/01; 11/01)
+      let datas: string[] | null = null;
+      const datasTxt = txtLongo(c("Datas das etapas"));
+      if (datasTxt) {
+        const lidas = datasTxt.split(/[;|\n>]+/).map((x) => x.trim()).filter(Boolean).map((x) => lerData(x));
+        if (lidas.length === 0 || lidas.some((d) => !d)) erros.push(`${onde}: "Datas das etapas" inválidas (use dd/mm/aaaa separadas por ponto e vírgula).`);
+        else if (lidas.some((d, i) => i > 0 && d! < lidas[i - 1]!)) erros.push(`${onde}: "Datas das etapas" estão fora de ordem.`);
+        else datas = lidas as string[];
+      }
       const notas = txtLongo(c("Observações"));
       if (notas.length > 2000) erros.push(`${onde}: observações com mais de 2000 caracteres.`);
       const titulo = (txt(c("Título")) || (tipo && etapa && Number.isInteger(qtd) ? tituloEntregavel(qtd, tipo.id, etapa.id) : "")).slice(0, 200);
@@ -202,7 +211,7 @@ export function montarImportacao(abas: Aba[], cat: Catalogos): Montagem {
       if (erros.length === antes && etapa && tipo && modelo) {
         entregaveis.push({
           etapa: etapa.id, tipo: tipo.id, quantidade: qtd, rotulo: txt(c("Rótulo")).slice(0, 80), titulo,
-          modelo_id: modelo.id, responsaveis: resp, prazo: prazo as string | null, notas: notas || null,
+          modelo_id: modelo.id, responsaveis: resp, prazo: datas ? datas[datas.length - 1] : (prazo as string | null), datas, notas: notas || null,
         });
       }
     });

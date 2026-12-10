@@ -15,9 +15,13 @@ declare
   v_lanc uuid;
   v_area uuid;
   v_tarefa uuid;
-  v_ult uuid;
+  v_prim uuid;
   v_dias int;
   v_outras int;
+  v_datas date[];
+  v_n_etapas int;
+  v_ant date;
+  v_i int;
   v_prazo date;
   v_final date;
   v_cartoes jsonb := '[]'::jsonb;
@@ -52,13 +56,32 @@ begin
     end if;
 
     v_prazo := nullif(e ->> 'prazo', '')::date;
-    if v_prazo is not null then
-      -- prazo final = entrega da última etapa: o que sobra depois das outras vai para ela (mesma regra das reuniões)
+    v_datas := case when jsonb_typeof(e -> 'datas') = 'array' and jsonb_array_length(e -> 'datas') > 0
+                    then array(select jsonb_array_elements_text(e -> 'datas')::date) else null end;
+    select count(*) into v_n_etapas from gestao.tarefa_etapas where tarefa_id = v_tarefa;
+
+    if v_datas is not null then
+      -- uma data por etapa da peça, em ordem: cada etapa recebe os dias úteis entre a data anterior e a dela (mínimo 1)
+      if array_length(v_datas, 1) <> v_n_etapas then
+        raise exception 'a peça "%" tem % etapas, mas "Datas das etapas" tem % datas', e ->> 'titulo', v_n_etapas, array_length(v_datas, 1);
+      end if;
+      v_prazo := v_datas[v_n_etapas];
+      v_ant := current_date;
+      for v_i in 1..v_n_etapas loop
+        select count(*) into v_dias from generate_series(v_ant + 1, v_datas[v_i], interval '1 day') d
+         where extract(isodow from d) < 6;
+        update gestao.tarefa_etapas set sla_dias_uteis = greatest(1, v_dias) where tarefa_id = v_tarefa and ordem = (select ordem from gestao.tarefa_etapas where tarefa_id = v_tarefa order by ordem offset v_i - 1 limit 1);
+        v_ant := greatest(v_ant, v_datas[v_i]);
+      end loop;
+      perform gestao._recalcular_prazos(v_tarefa);
+    elsif v_prazo is not null then
+      -- só o prazo final: as etapas seguintes ficam com 1 dia útil cada (terminando no prazo) e a folga vai para a PRIMEIRA etapa,
+      -- assim a primeira ação vence perto do prazo, e não amanhã
       select count(*) into v_dias from generate_series(current_date + 1, v_prazo, interval '1 day') d
        where extract(isodow from d) < 6;
-      select id into v_ult from gestao.tarefa_etapas where tarefa_id = v_tarefa order by ordem desc limit 1;
-      select coalesce(sum(sla_dias_uteis), 0) into v_outras from gestao.tarefa_etapas where tarefa_id = v_tarefa and id <> v_ult;
-      update gestao.tarefa_etapas set sla_dias_uteis = greatest(1, v_dias - v_outras) where id = v_ult;
+      select id into v_prim from gestao.tarefa_etapas where tarefa_id = v_tarefa order by ordem limit 1;
+      select coalesce(sum(sla_dias_uteis), 0) into v_outras from gestao.tarefa_etapas where tarefa_id = v_tarefa and id <> v_prim;
+      update gestao.tarefa_etapas set sla_dias_uteis = greatest(1, v_dias - v_outras) where id = v_prim;
       perform gestao._recalcular_prazos(v_tarefa);
     end if;
 
@@ -67,7 +90,7 @@ begin
       'titulo', e ->> 'titulo',
       'etapa', e ->> 'etapa',
       'peca', (select nome from gestao.modelos_peca where id = (e ->> 'modelo_id')::uuid),
-      'quem', (select string_agg(te.nome || ': ' || coalesce(pe.apelido, pe.nome, 'sem responsável'), ' · ' order by te.ordem)
+      'quem', (select string_agg(te.nome || ' ' || coalesce(to_char(te.prazo_previsto, 'DD/MM'), '?') || ': ' || coalesce(pe.apelido, pe.nome, 'sem responsável'), ' · ' order by te.ordem)
                  from gestao.tarefa_etapas te left join gestao.pessoas pe on pe.id = te.responsavel_id
                 where te.tarefa_id = v_tarefa),
       'prazo_pedido', v_prazo,
