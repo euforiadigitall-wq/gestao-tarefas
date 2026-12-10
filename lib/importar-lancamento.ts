@@ -180,8 +180,11 @@ export function montarImportacao(abas: Aba[], cat: Catalogos): Montagem {
       if (!tipo) erros.push(`${onde}: tipo "${txt(c("Tipo"))}" desconhecido. Use: ${TIPOS_ENTREGAVEL.map((t) => t.nome).join(", ")}.`);
       const qtd = Number(txt(c("Quantidade")).replace(",", "."));
       if (!Number.isInteger(qtd) || qtd < 1 || qtd > 500) erros.push(`${onde}: quantidade precisa ser um número inteiro de 1 a 500.`);
-      const modelo = tipo ? cat.modelos.find((m) => normalizar(m.nome) === normalizar(tipo.modelo)) : undefined;
-      if (tipo && !modelo) erros.push(`${onde}: o tipo de peça "${tipo.modelo}" não existe ou está inativo.`);
+      // "Tipo de peça" é opcional: sem ele vale o padrão do tipo do entregável (ex.: Páginas e ManyChat usam "Site extra com copy")
+      const pecaTxt = txt(c("Tipo de peça"));
+      const nomePeca = pecaTxt || tipo?.modelo || "";
+      const modelo = nomePeca ? cat.modelos.find((m) => normalizar(m.nome) === normalizar(nomePeca)) : undefined;
+      if (tipo && !modelo) erros.push(`${onde}: o tipo de peça "${nomePeca}" não existe ou está inativo.`);
 
       const resp: Record<string, string> = {};
       for (const papel of PAPEIS_EQUIPE) {
