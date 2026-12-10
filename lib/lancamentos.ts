@@ -19,8 +19,8 @@ export const TIPOS_ENTREGAVEL = [
   { id: "emails", nome: "E-mails", plural: "e-mails", modelo: "Mensagem ou e-mail" },
   { id: "anuncios", nome: "Anúncios", plural: "anúncios", modelo: "Anúncio" },
   { id: "posts_stories", nome: "Posts e stories", plural: "posts e stories", modelo: "Post orgânico" },
-  { id: "paginas", nome: "Páginas", plural: "páginas", modelo: "Site extra com copy" },
-  { id: "manychat", nome: "ManyChat", plural: "fluxos de ManyChat", modelo: "Site extra com copy" },
+  { id: "paginas", nome: "Páginas", plural: "páginas", modelo: "Site com copy, sem revisão" },
+  { id: "manychat", nome: "ManyChat", plural: "fluxos de ManyChat", modelo: "Site com copy, sem revisão" },
   { id: "site_principal", nome: "Site principal", plural: "itens do site principal", modelo: "Site extra" },
   { id: "noticias", nome: "Notícias", plural: "notícias", modelo: "Notícia do site" },
 ] as const;
