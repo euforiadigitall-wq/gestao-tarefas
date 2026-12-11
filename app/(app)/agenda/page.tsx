@@ -136,15 +136,14 @@ export default async function Agenda({
   const supabase = await supabaseServer();
   const { data: auth } = await usuarioAtual();
   const meuId = auth.user!.id;
-  const eu = await pessoaAtual();
-  const admin = eu?.papel === "admin";
-
-  const [pessoasRes, clientesRes, areasRes, lancRes] = await Promise.all([
+  const [eu, pessoasRes, clientesRes, areasRes, lancRes] = await Promise.all([
+    pessoaAtual(),
     supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome"),
     supabase.from("clientes").select("id,nome").eq("ativo", true).order("nome"),
     supabase.from("areas").select("id,codigo,nome").eq("ativo", true).order("nome"),
     supabase.from("lancamentos").select("id,codigo,cor,nome").neq("status", "encerrado").order("codigo"),
   ]);
+  const admin = eu?.papel === "admin";
   const pessoas = (pessoasRes.data ?? []) as Opcao[];
   const clientes = (clientesRes.data ?? []) as Opcao[];
   const areas = (areasRes.data ?? []) as Area[];
@@ -206,20 +205,23 @@ export default async function Agenda({
   };
   const colunas = "id,titulo,cliente,area,responsavel,proxima_acao,etapa_atual,prazo,prazo_vez,horario,lancamentos";
 
-  const [etapasRes, simplesRes, atrasadasRes] = await Promise.all([
+  const [etapasRes, simplesRes, atrasadasRes, regrasRes] = await Promise.all([
     etapasQ,
     filtrar(
       supabase.from("v_tarefas").select(colunas).is("etapa_atual", null).neq("status", "concluida").is("arquivada_em", null)
         .gte("prazo", ini).lte("prazo", fim).limit(500),
     ),
     filtrar(supabase.from("v_tarefas").select(colunas).eq("atrasada", true).order("prazo_vez", { ascending: true }).limit(100)),
+    supabase.from("recorrentes").select("*").eq("ativo", true),
   ]);
 
   const souSocia = !!eu?.socia;
-  const atrasadasRows = await soVisiveisNoDia(supabase, (atrasadasRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia);
+  const [atrasadasRows, etapasRows, simplesRows] = await Promise.all([
+    soVisiveisNoDia(supabase, (atrasadasRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia),
+    soVisiveisNoDia(supabase, (etapasRes.data ?? []) as unknown as EtapaRow[], (e) => e.tarefa.id, souSocia),
+    soVisiveisNoDia(supabase, (simplesRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia),
+  ]);
   const atrasadasIds = new Set(atrasadasRows.map((t) => t.id));
-  const etapasRows = await soVisiveisNoDia(supabase, (etapasRes.data ?? []) as unknown as EtapaRow[], (e) => e.tarefa.id, souSocia);
-  const simplesRows = await soVisiveisNoDia(supabase, (simplesRes.data ?? []) as unknown as TarefaRow[], (t) => t.id, souSocia);
   const tagsEtapas = await etiquetasDeTarefas(supabase, etapasRows.map((e) => e.tarefa.id));
 
   const itens: Item[] = [];
@@ -241,9 +243,6 @@ export default async function Agenda({
   }
   // Prévia das recorrentes: o que ainda vai ser gerado nesse período (cada um vê as regras em que é responsável; admin vê todas)
   {
-    const regrasRes = await supabase.from("recorrentes")
-      .select("*")
-      .eq("ativo", true);
     const nomeDe = (id: string) => primeiro(pessoas.find((p) => p.id === id)?.nome ?? null);
     for (const r of (regrasRes.data ?? []) as unknown as RegraRecorrente[]) {
       const time = [r.responsavel_id, ...(r.responsaveis_extras ?? [])];

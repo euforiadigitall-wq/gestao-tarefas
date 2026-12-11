@@ -41,15 +41,14 @@ export default async function Quadro({
   const supabase = await supabaseServer();
   const { data: auth } = await usuarioAtual();
   const meuId = auth.user!.id;
-  const eu = await pessoaAtual();
-  const admin = eu?.papel === "admin";
-
-  const [pessoasRes, clientesRes, areasRes, lancRes] = await Promise.all([
+  const [eu, pessoasRes, clientesRes, areasRes, lancRes] = await Promise.all([
+    pessoaAtual(),
     supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome"),
     supabase.from("clientes").select("id,nome").eq("ativo", true).order("nome"),
     supabase.from("areas").select("id,codigo,nome").eq("ativo", true).order("nome"),
     supabase.from("lancamentos").select("id,codigo,cor,nome").neq("status", "encerrado").order("codigo"),
   ]);
+  const admin = eu?.papel === "admin";
   const pessoas = (pessoasRes.data ?? []) as Opcao[];
   const clientes = (clientesRes.data ?? []) as Opcao[];
   const areas = (areasRes.data ?? []) as Area[];
