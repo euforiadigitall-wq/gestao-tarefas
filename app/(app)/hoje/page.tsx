@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { FilaCard } from "@/components/FilaCard";
 import { ItemChecklist, type ItemLanc } from "@/components/ItemChecklist";
 import { filtroResponsavel } from "@/lib/responsavel";
-import { NovaTarefa } from "@/components/NovaTarefa";
+import { NovaTarefaLazy } from "@/components/NovaTarefaLazy";
 import { TarefaCard } from "@/components/TarefaCard";
 import { TrocarPessoa } from "@/components/TrocarPessoa";
 import { dataExtensa, hojeSP } from "@/lib/datas";
 import { etiquetasDeTarefas } from "@/lib/lancfiltro";
 import { soVisiveisNoDia, diaOculto } from "@/lib/visivel-no-dia";
 import { pessoaAtual, supabaseServer, usuarioAtual } from "@/lib/supabase/server";
-import type { Area, LancamentoOpcao, ModeloPeca, Opcao, PapelCliente, Pessoa, TarefaFila, TarefaLink, TarefaView } from "@/lib/tipos";
+import type { Opcao, Pessoa, TarefaFila, TarefaLink, TarefaView } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Hoje" };
 export const dynamic = "force-dynamic";
@@ -68,7 +68,7 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
   const alvo = admin && pedida && pessoas.some((p) => p.id === pedida) ? pedida : meuId;
   const nomeAlvo = pessoas.find((p) => p.id === alvo)?.nome.split(" ")[0] ?? "";
 
-  const [tarefasRes, filaRes, clientesRes, areasRes, modelosRes, padroesRes, papeisRes, lancRes, itensRes, ocultarItens] = await Promise.all([
+  const [tarefasRes, filaRes, itensRes, ocultarItens] = await Promise.all([
     supabase
       .from("v_tarefas")
       .select("id,titulo,cliente_id,cliente,area,responsavel_id,status,etapa_atual,estado_atual,proxima_acao,prazo,prazo_vez,atrasada,bloco,notas,lancamentos,etapas_total,horario,co_responsavel_ids,co_responsaveis")
@@ -83,14 +83,6 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
       .eq("responsavel_id", alvo)
       .is("concluida_em", null)
       .limit(300),
-    supabase.from("clientes").select("id,nome").eq("ativo", true).order("nome"),
-    supabase.from("areas").select("id,codigo,nome").eq("ativo", true).order("nome"),
-    supabase.from("modelos_peca").select("id,nome,etapas:modelos_etapa(ordem,nome,estado,papel)").eq("ativo", true).order("nome"),
-    supabase.from("papel_padrao").select("papel,pessoa_id"),
-    supabase.from("cliente_papeis").select("cliente_id,papel,pessoa_id"),
-    admin
-      ? supabase.from("lancamentos").select("id,codigo,cor,nome").neq("status", "encerrado").order("codigo")
-      : Promise.resolve({ data: [] as unknown[] }),
     supabase
       .from("lancamento_checklist")
       .select("id,lancamento_id,texto,critico,prazo,feito,pessoa_id,pessoa:pessoas(nome),lancamento:lancamentos!inner(codigo,cor,status)")
@@ -101,7 +93,6 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
       .limit(100),
     diaOculto(supabase, alvo, souSocia),
   ]);
-  const lancsOpcoes = ((lancRes.data ?? []) as LancamentoOpcao[]).filter((l) => l.codigo);
   const itensLanc = ocultarItens ? [] : ((itensRes.data ?? []) as unknown as (Omit<ItemLanc, "pessoa"> & { pessoa: { nome: string } | null; lancamento: { codigo: string; cor: string } })[]);
 
   const [tarefas, filaVisivel] = await Promise.all([
@@ -144,18 +135,7 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
       </div>
 
       <div className="mt-6">
-        <NovaTarefa
-          admin={admin}
-          socia={!!eu?.socia}
-          meuId={meuId}
-          clientes={(clientesRes.data ?? []) as Opcao[]}
-          areas={(areasRes.data ?? []) as Area[]}
-          pessoas={pessoas}
-          papeisCliente={(papeisRes.data ?? []) as PapelCliente[]}
-          padroes={(padroesRes.data ?? []) as { papel: string; pessoa_id: string }[]}
-          lancamentos={lancsOpcoes}
-          modelos={((modelosRes.data ?? []) as ModeloPeca[]).map((m) => ({ ...m, etapas: [...m.etapas].sort((a, b) => a.ordem - b.ordem) }))}
-        />
+        <NovaTarefaLazy admin={admin} socia={!!eu?.socia} meuId={meuId} pessoas={pessoas} />
       </div>
 
       {falhou && (

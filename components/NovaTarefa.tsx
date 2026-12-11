@@ -11,15 +11,15 @@ import { comMarca } from "@/lib/pessoal";
 import { PAPEIS_CLIENTE, type Area, type LancamentoOpcao, type ModeloPeca, type Opcao, type PapelCliente } from "@/lib/tipos";
 
 export function NovaTarefa({
-  admin, socia = false, meuId, clientes, areas, pessoas, modelos, papeisCliente, padroes = [], lancamentos = [], prazoInicial, fecharHref,
+  admin, socia = false, meuId, clientes, areas, pessoas, modelos, papeisCliente, padroes = [], lancamentos = [], prazoInicial, fecharHref, abertoInicial = false,
 }: {
   admin: boolean; socia?: boolean; meuId: string; clientes: Opcao[]; areas: Area[]; pessoas: Opcao[]; modelos: ModeloPeca[]; papeisCliente: PapelCliente[]; padroes?: { papel: string; pessoa_id: string }[]; lancamentos?: LancamentoOpcao[];
   // Usados pela Agenda: abre já com o dia escolhido e volta para fecharHref ao terminar
-  prazoInicial?: string; fecharHref?: string;
+  prazoInicial?: string; fecharHref?: string; abertoInicial?: boolean;
 }) {
   const router = useRouter();
   const daAgenda = !!fecharHref;
-  const [aberto, setAberto] = useState(daAgenda);
+  const [aberto, setAberto] = useState(daAgenda || abertoInicial);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState("");
   const [titulo, setTitulo] = useState("");

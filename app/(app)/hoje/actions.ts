@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { normalizarUrl, rotuloLink } from "@/lib/links";
-import { supabaseServer } from "@/lib/supabase/server";
+import { pessoaAtual, supabaseServer } from "@/lib/supabase/server";
+import type { Area, LancamentoOpcao, ModeloPeca, Opcao, PapelCliente } from "@/lib/tipos";
 
 export type Resultado = { erro?: string };
 export type NovoLink = { titulo: string; url: string };
@@ -249,4 +250,39 @@ export async function criarTarefaEsteira(dados: {
   }
   revalidarTudo();
   return {};
+}
+
+export interface OpcoesNovaTarefa {
+  erro?: string;
+  clientes?: Opcao[];
+  areas?: Area[];
+  papeisCliente?: PapelCliente[];
+  padroes?: { papel: string; pessoa_id: string }[];
+  lancamentos?: LancamentoOpcao[];
+  modelos?: ModeloPeca[];
+}
+
+// As listas do formulário "Nova tarefa" só são buscadas quando alguém abre o formulário, não a cada visita à tela Hoje.
+export async function opcoesNovaTarefa(): Promise<OpcoesNovaTarefa> {
+  const supabase = await supabaseServer();
+  const eu = await pessoaAtual();
+  const [c, a, m, pd, pc, l] = await Promise.all([
+    supabase.from("clientes").select("id,nome").eq("ativo", true).order("nome"),
+    supabase.from("areas").select("id,codigo,nome").eq("ativo", true).order("nome"),
+    supabase.from("modelos_peca").select("id,nome,etapas:modelos_etapa(ordem,nome,estado,papel)").eq("ativo", true).order("nome"),
+    supabase.from("papel_padrao").select("papel,pessoa_id"),
+    supabase.from("cliente_papeis").select("cliente_id,papel,pessoa_id"),
+    eu?.papel === "admin"
+      ? supabase.from("lancamentos").select("id,codigo,cor,nome").neq("status", "encerrado").order("codigo")
+      : Promise.resolve({ data: [] as unknown[], error: null }),
+  ]);
+  if (c.error || a.error || m.error) return { erro: "Não consegui abrir o formulário. Atualize a página e tente de novo." };
+  return {
+    clientes: (c.data ?? []) as Opcao[],
+    areas: (a.data ?? []) as Area[],
+    papeisCliente: (pc.data ?? []) as PapelCliente[],
+    padroes: (pd.data ?? []) as { papel: string; pessoa_id: string }[],
+    lancamentos: ((l.data ?? []) as LancamentoOpcao[]).filter((x) => x.codigo),
+    modelos: ((m.data ?? []) as unknown as ModeloPeca[]).map((x) => ({ ...x, etapas: [...x.etapas].sort((p, q) => p.ordem - q.ordem) })),
+  };
 }
