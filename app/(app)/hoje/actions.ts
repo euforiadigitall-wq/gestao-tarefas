@@ -36,6 +36,8 @@ function traduzir(msg: string | undefined): string {
   if (msg.includes("escolha a area")) return "Escolha a área do cliente (Tráfego, Lançamentos ou Projeto).";
   if (msg.includes("uma pessoa por etapa")) return "Tarefa com esteira tem uma pessoa por etapa.";
   if (msg.includes("apenas admin")) return "Só admin usa bloco, entregável e mais de um responsável.";
+  if (msg.includes("data no passado")) return "Escolha hoje ou uma data futura.";
+  if (msg.includes("muda o prazo")) return "Só quem é responsável pela peça, ou um admin, muda a data.";
   if (msg.includes("primeira")) return "Essa já é a primeira etapa, não dá para devolver.";
   return "Não foi possível concluir. Atualize a página e tente de novo.";
 }
@@ -72,6 +74,16 @@ export async function mudarPrazo(id: string, prazo: string, horario = ""): Promi
     .select("id");
   if (error) return { erro: traduzir(error.message) };
   if (!data || data.length === 0) return { erro: "Não foi possível mudar o prazo. Só quem é responsável, ou um admin, muda, e a tarefa não pode estar concluída nem ter esteira." };
+  revalidarTudo();
+  return {};
+}
+
+// Peça com esteira: muda a data da etapa atual (as seguintes contam a partir dela). Data vazia volta ao automático.
+export async function mudarPrazoEtapa(id: string, data: string): Promise<Resultado> {
+  if (data && !/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Data inválida." };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("mudar_prazo_etapa", { p_tarefa: id, p_data: data || null });
+  if (error) return { erro: traduzir(error.message) };
   revalidarTudo();
   return {};
 }

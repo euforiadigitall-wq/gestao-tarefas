@@ -4,7 +4,7 @@ import { Etiquetas } from "@/components/Etiqueta";
 import { Check, ChevronDown, ExternalLink, Loader2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { adicionarLink, avancarEtapa, concluirTarefa, definirResponsaveis, devolverEtapa, transferirTarefa, mudarPrazo, mudarTitulo, removerLink, salvarDescricao } from "@/app/(app)/hoje/actions";
+import { adicionarLink, avancarEtapa, concluirTarefa, definirResponsaveis, devolverEtapa, transferirTarefa, mudarPrazo, mudarPrazoEtapa, mudarTitulo, removerLink, salvarDescricao } from "@/app/(app)/hoje/actions";
 import { Comentarios } from "@/components/Comentarios";
 import { Esteira } from "@/components/Esteira";
 import { AcoesTarefa } from "@/components/AcoesTarefa";
@@ -38,6 +38,7 @@ export function TarefaCard({ t, hoje, links = [], admin = false, pessoas = [], a
   const [desc, setDesc] = useState(t.notas ?? "");
   const [salvo, setSalvo] = useState(true);
   const [novoPrazo, setNovoPrazo] = useState(t.prazo ?? "");
+  const [dataEtapa, setDataEtapa] = useState(t.prazo_vez ?? t.prazo ?? "");
   const [novaHora, setNovaHora] = useState((t.horario ?? "").slice(0, 5));
   const [novoTitulo, setNovoTitulo] = useState(t.titulo);
   const [coIds, setCoIds] = useState<string[]>(t.co_responsavel_ids ?? []);
@@ -155,7 +156,18 @@ export function TarefaCard({ t, hoje, links = [], admin = false, pessoas = [], a
           <div>
             <label htmlFor={`p-${t.id}`} className="label mb-1.5 block">Prazo</label>
             {esteira ? (
-              <p className="text-[13px] text-tx2">O prazo desta peça segue o tempo de cada etapa e se ajusta sozinho.</p>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input id={`p-${t.id}`} type="date" className="field !w-auto" min={hoje} value={dataEtapa} onChange={(e) => setDataEtapa(e.target.value)} />
+                  <button type="button" className="btn" disabled={pendente || !dataEtapa || dataEtapa === (t.prazo_vez ?? t.prazo ?? "")} onClick={() => rodar(() => mudarPrazoEtapa(t.id, dataEtapa))}>
+                    Salvar data
+                  </button>
+                  <button type="button" className="btn btn-ghost" disabled={pendente} onClick={() => rodar(() => mudarPrazoEtapa(t.id, ""))}>
+                    Voltar ao automático
+                  </button>
+                </div>
+                <p className="text-[13px] text-tx2">Muda a data da etapa atual. As etapas seguintes contam a partir dela.</p>
+              </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <input id={`p-${t.id}`} type="date" className="field !w-auto" value={novoPrazo} onChange={(e) => setNovoPrazo(e.target.value)} />
