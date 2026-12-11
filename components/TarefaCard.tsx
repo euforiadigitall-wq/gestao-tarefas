@@ -3,7 +3,7 @@
 import { Etiquetas } from "@/components/Etiqueta";
 import { Check, ChevronDown, ExternalLink, Loader2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { adicionarLink, avancarEtapa, concluirTarefa, definirResponsaveis, devolverEtapa, transferirTarefa, mudarPrazo, mudarTitulo, removerLink, salvarDescricao } from "@/app/(app)/hoje/actions";
 import { Comentarios } from "@/components/Comentarios";
 import { Esteira } from "@/components/Esteira";
@@ -59,16 +59,19 @@ export function TarefaCard({ t, hoje, links = [], admin = false, pessoas = [], a
     });
   }
 
-  // Concluir: tarefa simples some na hora (volta se der erro). Dentro da gaveta, fecha a gaveta quando o banco confirma.
+  // Concluir: o cartão some na hora (volta se der erro). Dentro da gaveta, fecha a gaveta quando o banco confirma.
   function concluir() {
     setErro("");
-    if (!esteira && !fecharHref) setFeito(true);
+    if (!fecharHref) setFeito(true);
     iniciar(async () => {
       const r = await (esteira ? avancarEtapa(t.id) : concluirTarefa(t.id));
       if (r.erro) { setFeito(false); setErro(r.erro); return; }
       if (fecharHref) router.replace(fecharHref, { scroll: false });
     });
   }
+
+  // Etapa que avança: o cartão some na hora; se a próxima etapa também é sua, ele volta com o estado novo quando a tela atualiza.
+  useEffect(() => { setFeito(false); }, [t.etapa_atual, t.status]);
 
   if (feito) return null;
 
