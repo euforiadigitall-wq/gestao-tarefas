@@ -32,6 +32,7 @@ export interface DadosCard {
 // Card do Quadro: clique para abrir etapas, descrição e links.
 export function CardQuadro({ d, admin }: { d: DadosCard; admin: boolean }) {
   const [aberto, setAberto] = useState(false);
+  const [excluido, setExcluido] = useState(false);
   const [det, setDet] = useState<DetalheTarefa | null>(null);
   const [pendente, iniciar] = useTransition();
 
@@ -41,6 +42,7 @@ export function CardQuadro({ d, admin }: { d: DadosCard; admin: boolean }) {
     if (abrir && !det) iniciar(async () => setDet(await detalhesTarefa(d.id)));
   }
 
+  if (excluido) return null;
   return (
     <article className="panel relative overflow-hidden py-3 pl-4 pr-3">
       <span className={`absolute inset-y-0 left-0 w-1 ${d.trilho}`} aria-hidden="true" />
@@ -94,7 +96,7 @@ export function CardQuadro({ d, admin }: { d: DadosCard; admin: boolean }) {
           )}
           {det && !det.erro && !det.notas && !(det.links?.length) && !(det.etapas?.length) && <p className="text-xs text-tx2">Sem detalhes. Quem faz a tarefa pode abrir no Hoje.</p>}
           <Comentarios tarefaId={d.id} />
-          <AcoesTarefa id={d.id} admin={admin} titulo={d.titulo} />
+          <AcoesTarefa id={d.id} admin={admin} titulo={d.titulo} aoExcluir={() => { setAberto(false); setExcluido(true); }} />
         </div>
       )}
     </article>

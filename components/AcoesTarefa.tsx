@@ -5,16 +5,17 @@ import { useState, useTransition } from "react";
 import { excluirTarefa, reabrirTarefa } from "@/app/(app)/acoes/actions";
 
 // Desfazer a conclusão e excluir. Excluir pede confirmação e só aparece para admin.
-export function AcoesTarefa({ id, concluida = false, admin, titulo }: { id: string; concluida?: boolean; admin: boolean; titulo: string }) {
+export function AcoesTarefa({ id, concluida = false, admin, titulo, aoExcluir }: { id: string; concluida?: boolean; admin: boolean; titulo: string; aoExcluir?: () => void }) {
   const [pendente, iniciar] = useTransition();
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState("");
 
-  function rodar(fn: () => Promise<{ erro?: string }>) {
+  function rodar(fn: () => Promise<{ erro?: string }>, excluindo = false) {
     setErro("");
     iniciar(async () => {
       const r = await fn();
       if (r.erro) setErro(r.erro);
+      else if (excluindo) aoExcluir?.();
       setConfirmando(false);
     });
   }
@@ -35,7 +36,7 @@ export function AcoesTarefa({ id, concluida = false, admin, titulo }: { id: stri
       {admin && confirmando && (
         <span className="flex flex-wrap items-center gap-2 rounded-lg bg-dangerbg px-3 py-1.5 text-[13px] text-danger" role="alert">
           Excluir de vez? Não dá para desfazer.
-          <button type="button" className="btn !h-8 !text-danger" disabled={pendente} onClick={() => rodar(() => excluirTarefa(id))}>
+          <button type="button" className="btn !h-8 !text-danger" disabled={pendente} onClick={() => rodar(() => excluirTarefa(id), true)}>
             {pendente && <Loader2 size={14} className="animate-spin" />} Sim, excluir
           </button>
           <button type="button" className="btn btn-ghost !h-8" onClick={() => setConfirmando(false)}>Cancelar</button>

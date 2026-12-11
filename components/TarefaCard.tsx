@@ -241,7 +241,7 @@ export function TarefaCard({ t, hoje, links = [], admin = false, pessoas = [], a
         </div>
       )}
       {erro && <p role="alert" className="mt-3 rounded-lg bg-dangerbg px-3 py-2 text-[13px] text-danger">{erro}</p>}
-      {admin && detalhes && <div className="mt-3 border-t border-[var(--line)] pt-3"><AcoesTarefa id={t.id} admin titulo={t.titulo} /></div>}
+      {admin && detalhes && <div className="mt-3 border-t border-[var(--line)] pt-3"><AcoesTarefa id={t.id} admin titulo={t.titulo} aoExcluir={() => { if (fecharHref) router.replace(fecharHref, { scroll: false }); else setFeito(true); }} /></div>}
     </article>
   );
 }
