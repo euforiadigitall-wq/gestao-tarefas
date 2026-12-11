@@ -56,17 +56,19 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
   const { data: auth } = await usuarioAtual();
   const meuId = auth.user!.id;
 
-  const eu = await pessoaAtual();
+  const [eu, { data: pessoasLista }] = await Promise.all([
+    pessoaAtual(),
+    supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome"),
+  ]);
   const admin = eu?.papel === "admin";
-
-  const { data: pessoasLista } = await supabase.from("pessoas").select("id,nome").eq("ativo", true).order("nome");
+  const souSocia = !!eu?.socia;
   const pessoas = (pessoasLista ?? []) as Opcao[];
 
   const { pessoa: pedida } = await searchParams;
   const alvo = admin && pedida && pessoas.some((p) => p.id === pedida) ? pedida : meuId;
   const nomeAlvo = pessoas.find((p) => p.id === alvo)?.nome.split(" ")[0] ?? "";
 
-  const [tarefasRes, filaRes, clientesRes, areasRes, modelosRes, padroesRes, papeisRes, lancRes, itensRes] = await Promise.all([
+  const [tarefasRes, filaRes, clientesRes, areasRes, modelosRes, padroesRes, papeisRes, lancRes, itensRes, ocultarItens] = await Promise.all([
     supabase
       .from("v_tarefas")
       .select("id,titulo,cliente_id,cliente,area,responsavel_id,status,etapa_atual,estado_atual,proxima_acao,prazo,prazo_vez,atrasada,bloco,notas,lancamentos,etapas_total,horario,co_responsavel_ids,co_responsaveis")
@@ -97,16 +99,21 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
       .neq("lancamento.status", "encerrado")
       .order("prazo", { ascending: true, nullsFirst: false })
       .limit(100),
+    diaOculto(supabase, alvo, souSocia),
   ]);
   const lancsOpcoes = ((lancRes.data ?? []) as LancamentoOpcao[]).filter((l) => l.codigo);
-  const ocultarItens = await diaOculto(supabase, alvo, !!eu?.socia);
   const itensLanc = ocultarItens ? [] : ((itensRes.data ?? []) as unknown as (Omit<ItemLanc, "pessoa"> & { pessoa: { nome: string } | null; lancamento: { codigo: string; cor: string } })[]);
 
-  const souSocia = !!eu?.socia;
-  const tarefas = await soVisiveisNoDia(supabase, (tarefasRes.data ?? []) as unknown as TarefaView[], (t) => t.id, souSocia);
-  const { data: linksData } = tarefas.length
-    ? await supabase.from("links").select("id,tarefa_id,titulo,url").in("tarefa_id", tarefas.map((t) => t.id)).order("criado_em")
-    : { data: [] as TarefaLink[] };
+  const [tarefas, filaVisivel] = await Promise.all([
+    soVisiveisNoDia(supabase, (tarefasRes.data ?? []) as unknown as TarefaView[], (t) => t.id, souSocia),
+    soVisiveisNoDia(supabase, (filaRes.data ?? []) as unknown as EtapaFila[], (e) => e.tarefa.id, souSocia),
+  ]);
+  const [{ data: linksData }, tagsFila] = await Promise.all([
+    tarefas.length
+      ? supabase.from("links").select("id,tarefa_id,titulo,url").in("tarefa_id", tarefas.map((t) => t.id)).order("criado_em")
+      : Promise.resolve({ data: [] as TarefaLink[] }),
+    etiquetasDeTarefas(supabase, filaVisivel.map((e) => e.tarefa.id)),
+  ]);
   const linksPorTarefa = new Map<string, TarefaLink[]>();
   for (const l of (linksData ?? []) as TarefaLink[]) linksPorTarefa.set(l.tarefa_id, [...(linksPorTarefa.get(l.tarefa_id) ?? []), l]);
   const hoje = hojeSP();
@@ -117,11 +124,6 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
   const naVez = abertas.filter((t) => !dia(t) || (dia(t) as string) <= hoje);
   const proximas = abertas.filter((t) => dia(t) && (dia(t) as string) > hoje);
 
-  const filaVisivel = await soVisiveisNoDia(supabase, (filaRes.data ?? []) as unknown as EtapaFila[], (e) => e.tarefa.id, souSocia);
-  const tagsFila = await etiquetasDeTarefas(
-    supabase,
-    filaVisivel.map((e) => e.tarefa.id),
-  );
   const fila: TarefaFila[] = filaVisivel
     .filter((e) => e.tarefa.status !== "concluida" && !e.tarefa.arquivada_em && e.tarefa.etapa_atual !== null && e.ordem > e.tarefa.etapa_atual)
     .map((e) => ({ id: e.id, tarefa_id: e.tarefa.id, titulo: e.tarefa.titulo, cliente: e.tarefa.cliente?.nome ?? null, acao: e.nome, prazo: e.prazo_previsto, lancamentos: tagsFila.get(e.tarefa.id) ?? null }))
