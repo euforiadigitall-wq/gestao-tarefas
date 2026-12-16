@@ -22,16 +22,19 @@
           "cachedResultName": "Respostas ao formulário 1",
           "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Zxp42iAg9-Z402QARbrXALb8Bgk6cOtouayUHqhRN9E/edit#gid=279468060"
         },
-        "event": "rowAdded",
-        "options": {}
+        "options": {
+          "columnsToWatch": [
+            "Carimbo de data/hora"
+          ]
+        }
       },
-      "id": "899f3ef1-83f6-44e6-a74d-2aae172c12b1",
+      "id": "df7d0464-5b3d-41bd-8259-1a5133967a42",
       "name": "Nova resposta do formulário",
       "type": "n8n-nodes-base.googleSheetsTrigger",
       "typeVersion": 1,
       "position": [
-        -2400,
-        208
+        -7344,
+        80
       ],
       "credentials": {
         "googleSheetsTriggerOAuth2Api": {
@@ -42,28 +45,28 @@
     },
     {
       "parameters": {
-        "jsCode": "// EDITE AQUI uma vez. Telefones: só dígitos com DDI.\nreturn [{ json: {\n  PORTAL_URL: 'https://portal.euforiadigital.com',\n  UAZAPI_URL: 'https://euforiadigitallcom.uazapi.com',\n  CRM_REST: 'https://pyuosinrvnvqgibzwwcb.supabase.co/rest/v1',\n  CRM_WEBHOOK: 'https://nnwb.euforiadigital.com/webhook/crm-euforia-7f3k9q2m',\n  ESTAGIO_FECHADO: '6d554f5f-d266-4819-9ce1-4432f54c84c1',\n  CLICKUP_LISTA: '901322534379',\n  WPP_IZA: '5521997164135',\n  WPP_ISA: '5521967820955',\n  WPP_BIA: '557581088730',\n  CLICKUP_IZA: 248522160,\n  CLICKUP_ISA: 106196887,\n  CLICKUP_BIA: 101714473,\n  MODELO_OPENAI: 'gpt-5',\n  CLICKUP_LISTA_TRAFEGO: '1000240000002698',\n  FORM_DIAGNOSTICO: 'https://forms.gle/XcPEp8dKcmk5JstN6',\n  GUIA_CRIATIVOS: 'https://claude.ai/artifact/TWHLz4z8Y2sPbGPiEaLecX',\n  EMAIL_ACESSO_META: 'coproducaodigital.lancamento@gmail.com',\n  PISO_FECHADO: '2026-11-05',\n  PASTA_PAGINAS: '1HS-wUGAHCmrXlPgex-6avBNrgvNrSBb0',\n  PASTA_TRAFEGO: '179D6cH0CO9b_oPWn44jGWWbu2qujNie1'\n}}];"
+        "jsCode": "// EDITE AQUI uma vez. Telefones: só dígitos com DDI.\nreturn [{ json: {\n  PORTAL_URL: 'https://portal.euforiadigital.com',\n  UAZAPI_URL: 'https://euforiadigitallcom.uazapi.com',\n  CRM_REST: 'https://pyuosinrvnvqgibzwwcb.supabase.co/rest/v1',\n  CRM_WEBHOOK: 'https://nnwb.euforiadigital.com/webhook/crm-euforia-7f3k9q2m',\n  ESTAGIO_FECHADO: '6d554f5f-d266-4819-9ce1-4432f54c84c1',\n  CLICKUP_LISTA: '901322534379',\n  WPP_IZA: '5521997164135',\n  WPP_ISA: '5521967820955',\n  WPP_BIA: '557581088730',\n  CLICKUP_IZA: 248522160,\n  CLICKUP_ISA: 106196887,\n  CLICKUP_BIA: 101714473,\n  MODELO_OPENAI: 'gpt-5.4-mini',\n  CLICKUP_LISTA_TRAFEGO: '1000240000002698',\n  FORM_DIAGNOSTICO: 'https://forms.gle/XcPEp8dKcmk5JstN6',\n  GUIA_CRIATIVOS: 'https://claude.ai/artifact/TWHLz4z8Y2sPbGPiEaLecX',\n  EMAIL_ACESSO_META: 'coproducaodigital.lancamento@gmail.com',\n  PISO_FECHADO: '2026-11-05',\n  PASTA_PAGINAS: '1HS-wUGAHCmrXlPgex-6avBNrgvNrSBb0',\n  PASTA_TRAFEGO: '179D6cH0CO9b_oPWn44jGWWbu2qujNie1'\n}}];"
       },
-      "id": "e63c5aee-d61e-491d-b18a-22d64b3710f9",
+      "id": "c06ee3db-ac53-4a61-b962-28151c01de1d",
       "name": "Config",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -2208,
-        208
+        -7152,
+        80
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Usa sempre a linha MAIS NOVA que o gatilho trouxe (o gatilho pode trazer várias; a primeira é a mais antiga).\nconst linhas = $('Nova resposta do formulário').all();\nconst r = linhas[linhas.length - 1].json;\nconst pega = (frag) => { const k = Object.keys(r).find(k => k.toLowerCase().includes(frag)); return k ? String(r[k] || '').trim() : ''; };\n// Todos os e-mails que aparecem em qualquer resposta: o do Google (Endereço de e-mail) e o que a pessoa digitou.\nconst reEmail = /[^\\s@<>(),;:\"']+@[^\\s@<>(),;:\"']+\\.[a-z]{2,}/gi;\nconst emails = [...new Set(Object.values(r).flatMap(v => String(v || '').match(reEmail) || []).map(e => e.toLowerCase()))];\nlet nome = pega('nome completo') || pega('nome');\nif (nome.includes('@')) nome = '';\nconst primeiro = (nome.split(/\\s+/)[0] || '').replace(/[^\\p{L}]/gu, '');\nconst partes = emails.map(e => 'contato_email.ilike.' + encodeURIComponent(e));\nif (primeiro.length >= 3) partes.push('titulo.ilike.*' + encodeURIComponent(primeiro) + '*');\nconst filtro = partes.length ? partes.join(',') : 'titulo.eq.__nada__';\nconst texto = Object.entries(r).filter(([k, v]) => v !== '' && v != null && !/^row_number$/i.test(k)).map(([k, v]) => `${k}\\n${v}`).join('\\n\\n');\nreturn [{ json: { email: emails[0] || '', emails, nome: nome || emails[0] || '', texto, filtro, linha: r.row_number || null } }];"
+        "jsCode": "// Usa sempre a linha MAIS NOVA que o gatilho trouxe.\nconst linhas = $('Nova resposta do formulário').all();\nconst r = linhas[linhas.length - 1].json;\n// Todos os e-mails da resposta: o do Google (Endereço de e-mail) e o que a pessoa digitou.\nconst reEmail = /[^\\s@<>(),;:\"']+@[^\\s@<>(),;:\"']+\\.[a-z]{2,}/gi;\nconst emails = [...new Set(Object.values(r).flatMap(v => String(v || '').match(reEmail) || []).map(e => e.toLowerCase()))];\n// Nome: só para exibir e para SUGERIR cards. Nunca decide o card.\nconst kNome = Object.keys(r).find(k => /^\\s*(seu\\s+)?nome\\b/i.test(k));\nlet nome = kNome ? String(r[kNome] || '').trim() : '';\nif (nome.includes('@')) nome = '';\nconst semAcento = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\nconst nomeTokens = nome ? semAcento(nome).split(/\\s+/).filter(t => t.length >= 3 && !['dos', 'das', 'de', 'da', 'do'].includes(t)) : [];\nconst primeiroNome = nome ? nome.split(/\\s+/)[0] : '';\n// Busca no CRM: e-mails (decidem o card) + primeiro nome (só para sugestão).\nconst partes = emails.map(e => 'contato_email.ilike.*' + encodeURIComponent(e) + '*');\nif (primeiroNome.length >= 3) partes.push('titulo.ilike.*' + encodeURIComponent(primeiroNome) + '*');\nconst filtro = partes.length ? partes.join(',') : 'titulo.eq.__nada__';\nconst texto = Object.entries(r).filter(([k, v]) => v !== '' && v != null && !/^row_number$/i.test(k)).map(([k, v]) => `${k}\\n${v}`).join('\\n\\n');\nreturn [{ json: { email: emails[0] || '', emails, nome: nome || emails[0] || '', nomeTokens, texto, filtro, linha: r.row_number || null } }];"
       },
-      "id": "5c9a0f31-1b45-438e-89c7-ebbd5c641c11",
+      "id": "28e18b08-6f56-44e2-8839-8d530cc07a0f",
       "name": "Lê resposta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -2000,
-        208
+        -6944,
+        80
       ]
     },
     {
@@ -82,13 +85,13 @@
         },
         "options": {}
       },
-      "id": "5f5fa080-1ecd-4a55-a3af-a9ef968d464c",
+      "id": "a6ecef9d-31dd-457d-8129-ad4fdf427d3b",
       "name": "Busca card no CRM",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        -1808,
-        208
+        -6752,
+        80
       ],
       "alwaysOutputData": true,
       "credentials": {
@@ -100,17 +103,17 @@
     },
     {
       "parameters": {
-        "jsCode": "const x = $('Lê resposta').item.json;\nconst todos = ($input.all() || []).map(i => i.json).filter(c => c && c.id);\nconst porEmail = todos.filter(c => (x.emails || []).includes((c.contato_email || '').trim().toLowerCase()));\nconst porNome = todos.filter(c => x.nome && !x.nome.includes('@') && String(c.titulo || '').toLowerCase().split(/\\s+/).slice(0, 2).every(p => x.nome.toLowerCase().includes(p)));\nconst cards = porEmail.length ? porEmail : porNome;\nconst card = cards.length === 1 ? cards[0] : null;\nlet tel = String((card && card.contato_whatsapp) || '').replace(/\\D/g, '');\nif (tel && (tel.length === 10 || tel.length === 11)) tel = '55' + tel;\n// Escopo contratado (ficha do cliente, aba Clientes) vale mais que o da proposta (card do pipeline).\nconst slugsDe = (c) => { const doCliente = (c.clientes || []).flatMap(cl => (cl.cliente_produtos || []).map(p => (p.produtos || {}).slug || '')).filter(Boolean); return doCliente.length ? doCliente : (c.oportunidade_produtos || []).map(p => (p.produtos || {}).slug || '').filter(Boolean); };\nconst slugs = card ? slugsDe(card) : [];\nconst arco = slugs.some(s => s.startsWith('arco'));\nreturn [{ json: { ok: !!card, qtd: cards.length, card_id: card ? card.id : null, cliente: card ? card.titulo : x.nome, primeiro: String((card ? card.titulo : x.nome) || '').split(/\\s+/)[0], tel, email: x.email, texto: x.texto,\n  trafego: !arco && slugs.some(s => s.startsWith('trafego')), pagina: !arco && slugs.includes('pagina-vendas'), arco } }];"
+        "jsCode": "const x = $('Lê resposta').first().json;\nconst todos = ($input.all() || []).map(i => i.json).filter(c => c && c.id);\n// O card é decidido SÓ pelo e-mail (igual, ignorando maiúsculas e espaços).\nconst cards = todos.filter(c => (x.emails || []).includes((c.contato_email || '').trim().toLowerCase()));\nconst card = cards.length === 1 ? cards[0] : null;\n// Sem card por e-mail: sugere até 3 cards cujo título tem pelo menos 2 palavras inteiras do nome (ou 1, se o nome só tiver uma).\nconst semAcento = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\nconst tokens = x.nomeTokens || [];\nconst minimo = Math.min(2, tokens.length);\nconst sugestoes = (!cards.length && tokens.length)\n  ? todos.map(c => ({ c, n: tokens.filter(t => semAcento(c.titulo).split(/\\s+/).includes(t)).length }))\n      .filter(o => o.n >= minimo)\n      .sort((a, b) => b.n - a.n)\n      .slice(0, 3)\n      .map(o => o.c.titulo + ' (' + (o.c.contato_email || 'sem e-mail no card') + ')')\n  : [];\nlet tel = String((card && card.contato_whatsapp) || '').replace(/\\D/g, '');\nif (tel && (tel.length === 10 || tel.length === 11)) tel = '55' + tel;\n// Escopo contratado (ficha do cliente, aba Clientes) vale mais que o da proposta (card do pipeline).\nconst slugsDe = (c) => { const doCliente = (c.clientes || []).flatMap(cl => (cl.cliente_produtos || []).map(p => (p.produtos || {}).slug || '')).filter(Boolean); return doCliente.length ? doCliente : (c.oportunidade_produtos || []).map(p => (p.produtos || {}).slug || '').filter(Boolean); };\nconst slugs = card ? slugsDe(card) : [];\nconst arco = slugs.some(s => s.startsWith('arco'));\nreturn [{ json: { ok: !!card, qtd: cards.length, sugestoes, card_id: card ? card.id : null, cliente: card ? card.titulo : x.nome, primeiro: String((card ? card.titulo : x.nome) || '').split(/\\s+/)[0], tel, email: x.email, texto: x.texto,\n  trafego: !arco && slugs.some(s => s.startsWith('trafego')), pagina: !arco && slugs.includes('pagina-vendas'), arco } }];"
       },
-      "id": "e6b04a5a-4a49-4451-9bec-30333f7f8120",
+      "id": "cc02f5f7-99db-4c93-aa24-d44ff012a902",
       "name": "Acha o card",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1600,
-        208
+        -6544,
+        80
       ],
-      "executeOnce": true
+      "executeOnce": false
     },
     {
       "parameters": {
@@ -136,13 +139,13 @@
         },
         "options": {}
       },
-      "id": "abac2b33-1a5f-4a1e-a9fa-5031cff3b4c9",
+      "id": "c0ea0ab8-5b52-443e-bf9c-9f7fe1ccaa84",
       "name": "Tráfego ou Página?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -1408,
-        208
+        -6352,
+        80
       ]
     },
     {
@@ -153,16 +156,16 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ number: $('Config').first().json.WPP_IZA, text: 'Chegou resposta no formulário de diagnóstico de ' + ($('Lê resposta').first().json.nome || '(sem nome)') + ' (' + $('Lê resposta').first().json.email + '), mas ' + ($json.arco ? 'o card é de cliente Arco (o diagnóstico da Arco é pelo portal).' : ($json.ok ? 'o card não tem Tráfego nem Página marcados no escopo.' : 'não achei um card único no CRM com esse e-mail ou nome. Nada foi criado.')) }) }}",
+        "jsonBody": "={{ JSON.stringify({ number: $('Config').first().json.WPP_IZA, text: 'Chegou resposta no formulário de diagnóstico de ' + ($('Lê resposta').first().json.nome || '(sem nome)') + ', mas ' + ($json.arco ? 'o card é de cliente Arco (o diagnóstico da Arco é pelo portal).' : $json.ok ? 'o card não tem Tráfego nem Página marcados no escopo.' : $json.qtd > 1 ? 'achei ' + $json.qtd + ' cards no CRM com o mesmo e-mail.' : 'não achei card no CRM com o e-mail ' + ($('Lê resposta').first().json.emails.join(' ou ') || '(nenhum e-mail na resposta)') + '.' + (($json.sugestoes || []).length ? ' Cards com nome parecido: ' + $json.sugestoes.join('; ') + '. Se for um deles, ponha esse e-mail no card e rode de novo.' : ' Também não achei card com nome parecido.')) + ' Nada foi criado.' }) }}",
         "options": {}
       },
-      "id": "dd1808b9-4d12-4fd3-9663-328e32874e23",
+      "id": "9ef1daf7-cb28-4e16-ba67-d17baa507c57",
       "name": "Avisa: resposta sem card",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        -1200,
-        400
+        -6144,
+        272
       ],
       "credentials": {
         "httpHeaderAuth": {
@@ -184,7 +187,7 @@
           "timeout": 240000
         }
       },
-      "id": "08449e0f-329a-4771-8e2e-930fc8a2c74b",
+      "id": "c11e3af3-4e2b-4362-b992-76979f8e492b",
       "name": "OpenAI · resumo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -207,13 +210,13 @@
       "parameters": {
         "jsCode": "const d = $('Acha o card').first().json;\nconst rodape = 'Criada automaticamente quando o cliente preencheu o formulário de diagnóstico.' + (d.card_id ? `\\nCard no CRM: ${d.card_id}` : '');\nreturn [{ json: { cliente: d.cliente, trafego: !!d.trafego, pagina: !!d.pagina, rodape } }];"
       },
-      "id": "f9ceed79-0400-4d9f-8bc1-4937fb70df36",
+      "id": "25fa02f8-8417-4217-a04f-174da7eead5f",
       "name": "Monta tarefas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1008,
-        64
+        -5952,
+        -64
       ]
     },
     {
@@ -224,21 +227,27 @@
           "queryReplacement": "={{ [ $json.cliente, $json.trafego, $json.pagina, $json.rodape ] }}"
         }
       },
-      "id": "d65fc114-557b-422f-8dc1-7960bc8ca0e6",
+      "id": "1b9ffd33-0570-445a-9ee1-d48f67de3fb1",
       "name": "Cria no gestão",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -800,
-        64
+        -5744,
+        -64
       ],
+      "credentials": {
+        "postgres": {
+          "id": "w5xXe87OEALHXVte",
+          "name": "Postgres Gestão EuforIA"
+        }
+      },
       "notes": "Credencial: Postgres Gestão EuforIA (usuário gestao_n8n). Cria as tarefas e peças de Tráfego e Página no gestão; se a planilha repetir a linha, o banco pula o que já existe."
     },
     {
       "parameters": {
         "jsCode": "const r = $('OpenAI · resumo').first().json || {};\nlet t = r.output_text || '';\nif (!t && Array.isArray(r.output)) t = r.output.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('\\n').trim();\nconst falhou = !t;\nlet motivo = '';\nif (falhou) motivo = r.error ? String(r.error.message || r.error.description || JSON.stringify(r.error)).slice(0, 200) : (r.status === 'incomplete' ? 'resposta incompleta (' + JSON.stringify(r.incomplete_details || {}) + ')' : 'resposta vazia');\nlet salvo = {};\ntry { salvo = $('Salva respostas no Drive').first().json || {}; } catch (e) {}\nconst link = salvo.id ? (salvo.webViewLink || `https://docs.google.com/document/d/${salvo.id}/edit`) : '';\nconst res = ($('Cria no gestão').first().json || {}).r || {};\nconst d = $('Acha o card').first().json;\nlet txt = 'RESUMO DA IA\\n\\n' + (t || `(o resumo da IA falhou: ${motivo}. A Iza foi avisada no WhatsApp.)`);\n// Com o Doc salvo, o comentário leva só o resumo e o link. Sem o Doc, as respostas vão no comentário para não se perderem.\ntxt += link ? `\\n\\n---\\n\\nRespostas completas: ${link}` : '\\n\\n---\\n\\n(não consegui salvar as respostas no Drive; seguem abaixo)\\n\\nRESPOSTAS DO FORMULÁRIO\\n\\n' + d.texto;\n// Sempre devolve um item: sem tarefa de análise o comentário falha, mas o aviso no WhatsApp ainda segue.\nreturn [{ json: { task_id: res.analise_id || '', comment_text: txt.slice(0, 95000), falhou, motivo, link } }];"
       },
-      "id": "3695cf14-85f4-477e-9891-9fde214491aa",
+      "id": "120e4748-3516-49fe-942f-e0ab4cb4494d",
       "name": "Comentário do resumo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -256,7 +265,7 @@
           "queryReplacement": "={{ [ $json.task_id, $json.comment_text ] }}"
         }
       },
-      "id": "e722aa5d-58c8-4395-96a6-38b46acfe24e",
+      "id": "b06de104-827f-4ff0-b657-4a568b71ff98",
       "name": "Comenta no gestão",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
@@ -264,6 +273,12 @@
         800,
         64
       ],
+      "credentials": {
+        "postgres": {
+          "id": "w5xXe87OEALHXVte",
+          "name": "Postgres Gestão EuforIA"
+        }
+      },
       "onError": "continueRegularOutput",
       "notes": "Credencial: Postgres Gestão EuforIA. Em caso de erro segue em frente (o aviso e o pedido de acesso não podem parar por causa do comentário)."
     },
@@ -291,7 +306,7 @@
         },
         "options": {}
       },
-      "id": "f0e3ca98-08bc-47e0-a9a4-90c46fbee44a",
+      "id": "9a4f3ead-7776-476d-8aa6-dec833676266",
       "name": "É tráfego?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
@@ -311,7 +326,7 @@
         "jsonBody": "={{ JSON.stringify({ number: $('Acha o card').first().json.tel, text: 'Oi, ' + $('Acha o card').first().json.primeiro + '! Recebi o seu formulário, obrigada.\\n\\nPróximo passo: preciso do acesso à sua conta de anúncios. No Gerenciador de Negócios da Meta, adicione o e-mail ' + $('Config').first().json.EMAIL_ACESSO_META + ' como pessoa, com acesso total à conta de anúncios. Se travar em algum passo, me chama que eu te ajudo.\\n\\nJunto, segue o nosso guia de criativos, com o que vamos precisar de você para os anúncios: ' + $('Config').first().json.GUIA_CRIATIVOS }) }}",
         "options": {}
       },
-      "id": "c5fb6800-cb34-4edc-aa88-f8ee229c8649",
+      "id": "cb33f60a-173f-4e80-8361-b5875a10a413",
       "name": "Manda acesso e guia",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -337,7 +352,7 @@
         "jsonBody": "={{ JSON.stringify({ number: $('Config').first().json.WPP_IZA, text: $('Acha o card').first().json.cliente + ' preencheu o formulário de diagnóstico. ' + (($('Cria no gestão').first().json.r || {}).total_criadas || 0) + ' tarefas criadas no gestão' + ($('Acha o card').first().json.trafego ? ', e o pedido de acesso com o guia dos criativos foi enviado.' : '.') + ($('Comentário do resumo').first().json.falhou ? '\\n\\nATENÇÃO: o resumo da IA falhou (' + $('Comentário do resumo').first().json.motivo + '). ' + ($('Comentário do resumo').first().json.link ? 'As respostas estão no Drive: ' + $('Comentário do resumo').first().json.link : 'As respostas estão no comentário da tarefa.') : '') }) }}",
         "options": {}
       },
-      "id": "57014beb-639a-4c42-8654-b2c144bdc278",
+      "id": "1c3ab67f-7d70-4874-bdf8-414533216c31",
       "name": "Avisa a Iza",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -363,7 +378,8 @@
       ],
       "parameters": {
         "jsCode": "// Página: pasta \"[PÁGINA] Nome\" dentro de PÁGINAS DE VENDAS (a mesma que a rotina usa).\n// Só tráfego: pasta \"[TRÁFEGO] Nome\" dentro de TRÁFEGO PAGO · Clientes.\nconst c = $('Config').first().json;\nconst d = $('Acha o card').first().json;\nconst prefixo = d.pagina ? '[PÁGINA] ' : '[TRÁFEGO] ';\nconst raiz = d.pagina ? c.PASTA_PAGINAS : c.PASTA_TRAFEGO;\nconst nome = prefixo + d.cliente;\nconst esc = s => String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);\nreturn [{ json: { raiz, nome, q: `name = '${esc(nome)}' and '${raiz}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`, titulo_doc: `${nome} · Respostas do diagnóstico (${hoje})` } }];"
-      }
+      },
+      "id": "127d6b8c-d488-422a-bc25-54bbb5ab7451"
     },
     {
       "name": "Acha pasta",
@@ -383,6 +399,13 @@
         "specifyQuery": "json",
         "jsonQuery": "={{ JSON.stringify({ q: $json.q, fields: 'files(id,name)', supportsAllDrives: true, includeItemsFromAllDrives: true }) }}",
         "options": {}
+      },
+      "id": "e547233d-530a-41a9-bfbc-7b70e580fa34",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "q7qcjSTim0MymraL",
+          "name": "Google Drive EuforIA"
+        }
       }
     },
     {
@@ -415,7 +438,8 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "0757f8ba-88a3-4092-b7a8-38b777b863e1"
     },
     {
       "name": "Cria pasta",
@@ -435,6 +459,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ name: $('Pasta do cliente').first().json.nome, mimeType: 'application/vnd.google-apps.folder', parents: [ $('Pasta do cliente').first().json.raiz ] }) }}",
         "options": {}
+      },
+      "id": "f659d151-da73-4d84-ad9b-540b63d3b330",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "q7qcjSTim0MymraL",
+          "name": "Google Drive EuforIA"
+        }
       }
     },
     {
@@ -457,6 +488,13 @@
         "rawContentType": "multipart/related; boundary=euforia_respostas",
         "body": "={{ (() => { const p = $('Pasta do cliente').first().json; const achou = (($('Acha pasta').first().json || {}).files || [])[0]; const pasta = achou ? achou.id : (($('Cria pasta').isExecuted && ($('Cria pasta').first().json || {}).id) || p.raiz); const meta = { name: p.titulo_doc, mimeType: 'application/vnd.google-apps.document', parents: [pasta] }; const texto = 'RESPOSTAS DO FORMULÁRIO DE DIAGNÓSTICO\\n' + $('Acha o card').first().json.cliente + '\\n\\n' + $('Acha o card').first().json.texto; return '--euforia_respostas\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify(meta) + '\\r\\n--euforia_respostas\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\n\\r\\n' + texto + '\\r\\n--euforia_respostas--'; })() }}",
         "options": {}
+      },
+      "id": "ba533977-1912-4476-b58b-f51d3f746bea",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "q7qcjSTim0MymraL",
+          "name": "Google Drive EuforIA"
+        }
       }
     }
   ],
@@ -687,8 +725,7 @@
     "executionOrder": "v1",
     "availableInMCP": false,
     "timeSavedMode": "fixed",
-    "callerPolicy": "workflowsFromSameOwner",
-    "executionTimeout": -1
+    "callerPolicy": "workflowsFromSameOwner"
   },
   "meta": {
     "templateCredsSetupCompleted": true
