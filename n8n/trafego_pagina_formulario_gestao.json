@@ -42,7 +42,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// EDITE AQUI uma vez. Telefones: só dígitos com DDI.\nreturn [{ json: {\n  PORTAL_URL: 'https://portal.euforiadigital.com',\n  UAZAPI_URL: 'https://euforiadigitallcom.uazapi.com',\n  CRM_REST: 'https://pyuosinrvnvqgibzwwcb.supabase.co/rest/v1',\n  CRM_WEBHOOK: 'https://nnwb.euforiadigital.com/webhook/crm-euforia-7f3k9q2m',\n  ESTAGIO_FECHADO: '6d554f5f-d266-4819-9ce1-4432f54c84c1',\n  CLICKUP_LISTA: '901322534379',\n  WPP_IZA: '5521997164135',\n  WPP_ISA: '5521967820955',\n  WPP_BIA: '557581088730',\n  CLICKUP_IZA: 248522160,\n  CLICKUP_ISA: 106196887,\n  CLICKUP_BIA: 101714473,\n  MODELO_OPENAI: 'gpt-5',\n  CLICKUP_LISTA_TRAFEGO: '1000240000002698',\n  FORM_DIAGNOSTICO: 'https://forms.gle/XcPEp8dKcmk5JstN6',\n  GUIA_CRIATIVOS: 'https://claude.ai/artifact/TWHLz4z8Y2sPbGPiEaLecX',\n  EMAIL_ACESSO_META: 'coproducaodigital.lancamento@gmail.com',\n  PISO_FECHADO: '2026-11-05'\n}}];"
+        "jsCode": "// EDITE AQUI uma vez. Telefones: só dígitos com DDI.\nreturn [{ json: {\n  PORTAL_URL: 'https://portal.euforiadigital.com',\n  UAZAPI_URL: 'https://euforiadigitallcom.uazapi.com',\n  CRM_REST: 'https://pyuosinrvnvqgibzwwcb.supabase.co/rest/v1',\n  CRM_WEBHOOK: 'https://nnwb.euforiadigital.com/webhook/crm-euforia-7f3k9q2m',\n  ESTAGIO_FECHADO: '6d554f5f-d266-4819-9ce1-4432f54c84c1',\n  CLICKUP_LISTA: '901322534379',\n  WPP_IZA: '5521997164135',\n  WPP_ISA: '5521967820955',\n  WPP_BIA: '557581088730',\n  CLICKUP_IZA: 248522160,\n  CLICKUP_ISA: 106196887,\n  CLICKUP_BIA: 101714473,\n  MODELO_OPENAI: 'gpt-5',\n  CLICKUP_LISTA_TRAFEGO: '1000240000002698',\n  FORM_DIAGNOSTICO: 'https://forms.gle/XcPEp8dKcmk5JstN6',\n  GUIA_CRIATIVOS: 'https://claude.ai/artifact/TWHLz4z8Y2sPbGPiEaLecX',\n  EMAIL_ACESSO_META: 'coproducaodigital.lancamento@gmail.com',\n  PISO_FECHADO: '2026-11-05',\n  PASTA_PAGINAS: '1HS-wUGAHCmrXlPgex-6avBNrgvNrSBb0',\n  PASTA_TRAFEGO: '179D6cH0CO9b_oPWn44jGWWbu2qujNie1'\n}}];"
       },
       "id": "e63c5aee-d61e-491d-b18a-22d64b3710f9",
       "name": "Config",
@@ -179,8 +179,10 @@
         "nodeCredentialType": "openAiApi",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.MODELO_OPENAI, instructions: \"Você resume, para a Iza (sócia da EuforIA Digital), o formulário de diagnóstico que um novo cliente acabou de preencher. Uso interno.\\nRegras: use só o que está nas respostas; não invente; português do Brasil direto; sem travessão; sem frase de abertura.\\nEstrutura: 1. Quem é e o que vende (3 linhas). 2. Números declarados (faturamento, ticket, audiência, investimento em tráfego hoje e pretendido). 3. O que mais importa para o trabalho de tráfego e de página. 4. Lacunas e contradições, cada uma como pergunta para fazer ao cliente. 5. Sinais de atenção.\", input: 'Cliente: ' + $('Acha o card').first().json.cliente + '\\n\\n' + $('Acha o card').first().json.texto }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.MODELO_OPENAI, reasoning: { effort: 'low' }, max_output_tokens: 20000, instructions: \"Você resume, para a Iza (sócia da EuforIA Digital), o formulário de diagnóstico que um novo cliente acabou de preencher. Uso interno.\\nRegras: use só o que está nas respostas; não invente; português do Brasil direto; sem travessão; sem frase de abertura.\\nEstrutura: 1. Quem é e o que vende (3 linhas). 2. Números declarados (faturamento, ticket, audiência, investimento em tráfego hoje e pretendido). 3. O que mais importa para o trabalho de tráfego e de página. 4. Lacunas e contradições, cada uma como pergunta para fazer ao cliente. 5. Sinais de atenção.\", input: 'Cliente: ' + $('Acha o card').first().json.cliente + '\\n\\n' + $('Acha o card').first().json.texto }) }}",
+        "options": {
+          "timeout": 240000
+        }
       },
       "id": "08449e0f-329a-4771-8e2e-930fc8a2c74b",
       "name": "OpenAI · resumo",
@@ -196,7 +198,10 @@
           "name": "OpenAi Euforia"
         }
       },
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -231,14 +236,14 @@
     },
     {
       "parameters": {
-        "jsCode": "const r = $('OpenAI · resumo').first().json || {};\nlet t = r.output_text || '';\nif (!t && Array.isArray(r.output)) t = r.output.flatMap(o => (o.content || []).map(c => c.text || '')).join('\\n').trim();\nconst res = ($('Cria no gestão').first().json || {}).r || {};\nconst d = $('Acha o card').first().json;\n// Sempre devolve um item: sem tarefa de análise o comentário falha, mas o aviso no WhatsApp ainda segue.\nreturn [{ json: { task_id: res.analise_id || '', comment_text: ('RESUMO DA IA\\n\\n' + (t || '(a IA não respondeu; leia as respostas abaixo)') + '\\n\\n---\\n\\nRESPOSTAS DO FORMULÁRIO\\n\\n' + d.texto).slice(0, 95000) } }];"
+        "jsCode": "const r = $('OpenAI · resumo').first().json || {};\nlet t = r.output_text || '';\nif (!t && Array.isArray(r.output)) t = r.output.filter(o => o.type === 'message').flatMap(o => (o.content || []).map(c => c.text || '')).join('\\n').trim();\nconst falhou = !t;\nlet motivo = '';\nif (falhou) motivo = r.error ? String(r.error.message || r.error.description || JSON.stringify(r.error)).slice(0, 200) : (r.status === 'incomplete' ? 'resposta incompleta (' + JSON.stringify(r.incomplete_details || {}) + ')' : 'resposta vazia');\nlet salvo = {};\ntry { salvo = $('Salva respostas no Drive').first().json || {}; } catch (e) {}\nconst link = salvo.id ? (salvo.webViewLink || `https://docs.google.com/document/d/${salvo.id}/edit`) : '';\nconst res = ($('Cria no gestão').first().json || {}).r || {};\nconst d = $('Acha o card').first().json;\nlet txt = 'RESUMO DA IA\\n\\n' + (t || `(o resumo da IA falhou: ${motivo}. A Iza foi avisada no WhatsApp.)`);\n// Com o Doc salvo, o comentário leva só o resumo e o link. Sem o Doc, as respostas vão no comentário para não se perderem.\ntxt += link ? `\\n\\n---\\n\\nRespostas completas: ${link}` : '\\n\\n---\\n\\n(não consegui salvar as respostas no Drive; seguem abaixo)\\n\\nRESPOSTAS DO FORMULÁRIO\\n\\n' + d.texto;\n// Sempre devolve um item: sem tarefa de análise o comentário falha, mas o aviso no WhatsApp ainda segue.\nreturn [{ json: { task_id: res.analise_id || '', comment_text: txt.slice(0, 95000), falhou, motivo, link } }];"
       },
       "id": "3695cf14-85f4-477e-9891-9fde214491aa",
       "name": "Comentário do resumo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -608,
+        592,
         64
       ],
       "executeOnce": true
@@ -256,7 +261,7 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
-        -400,
+        800,
         64
       ],
       "onError": "continueRegularOutput",
@@ -291,7 +296,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        -208,
+        992,
         64
       ]
     },
@@ -311,7 +316,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        16,
+        1216,
         -144
       ],
       "credentials": {
@@ -329,7 +334,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ number: $('Config').first().json.WPP_IZA, text: $('Acha o card').first().json.cliente + ' preencheu o formulário de diagnóstico. ' + (($('Cria no gestão').first().json.r || {}).total_criadas || 0) + ' tarefas criadas no gestão' + ($('Acha o card').first().json.trafego ? ', e o pedido de acesso com o guia dos criativos foi enviado.' : '.') }) }}",
+        "jsonBody": "={{ JSON.stringify({ number: $('Config').first().json.WPP_IZA, text: $('Acha o card').first().json.cliente + ' preencheu o formulário de diagnóstico. ' + (($('Cria no gestão').first().json.r || {}).total_criadas || 0) + ' tarefas criadas no gestão' + ($('Acha o card').first().json.trafego ? ', e o pedido de acesso com o guia dos criativos foi enviado.' : '.') + ($('Comentário do resumo').first().json.falhou ? '\\n\\nATENÇÃO: o resumo da IA falhou (' + $('Comentário do resumo').first().json.motivo + '). ' + ($('Comentário do resumo').first().json.link ? 'As respostas estão no Drive: ' + $('Comentário do resumo').first().json.link : 'As respostas estão no comentário da tarefa.') : '') }) }}",
         "options": {}
       },
       "id": "57014beb-639a-4c42-8654-b2c144bdc278",
@@ -337,7 +342,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        208,
+        1408,
         64
       ],
       "executeOnce": true,
@@ -346,6 +351,112 @@
           "id": "agVcvHRIMmMN8wTJ",
           "name": "UazAPI EuforIA"
         }
+      }
+    },
+    {
+      "name": "Pasta do cliente",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -600,
+        64
+      ],
+      "parameters": {
+        "jsCode": "// Página: pasta \"[PÁGINA] Nome\" dentro de PÁGINAS DE VENDAS (a mesma que a rotina usa).\n// Só tráfego: pasta \"[TRÁFEGO] Nome\" dentro de TRÁFEGO PAGO · Clientes.\nconst c = $('Config').first().json;\nconst d = $('Acha o card').first().json;\nconst prefixo = d.pagina ? '[PÁGINA] ' : '[TRÁFEGO] ';\nconst raiz = d.pagina ? c.PASTA_PAGINAS : c.PASTA_TRAFEGO;\nconst nome = prefixo + d.cliente;\nconst esc = s => String(s).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\");\nconst hoje = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);\nreturn [{ json: { raiz, nome, q: `name = '${esc(nome)}' and '${raiz}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`, titulo_doc: `${nome} · Respostas do diagnóstico (${hoje})` } }];"
+      }
+    },
+    {
+      "name": "Acha pasta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -400,
+        64
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify({ q: $json.q, fields: 'files(id,name)', supportsAllDrives: true, includeItemsFromAllDrives: true }) }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Tem pasta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        64
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "b8c1f0a2-5d3e-4a71-9c55-1e2f3a4b5c6d",
+              "leftValue": "={{ ((($('Acha pasta').first().json || {}).files) || []).length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Cria pasta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        224
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Pasta do cliente').first().json.nome, mimeType: 'application/vnd.google-apps.folder', parents: [ $('Pasta do cliente').first().json.raiz ] }) }}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Salva respostas no Drive",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        200,
+        64
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Cria um Google Doc com as respostas completas do formulário na pasta do cliente. O comentário do gestão leva só o resumo e o link.",
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "multipart/related; boundary=euforia_respostas",
+        "body": "={{ (() => { const p = $('Pasta do cliente').first().json; const achou = (($('Acha pasta').first().json || {}).files || [])[0]; const pasta = achou ? achou.id : (($('Cria pasta').isExecuted && ($('Cria pasta').first().json || {}).id) || p.raiz); const meta = { name: p.titulo_doc, mimeType: 'application/vnd.google-apps.document', parents: [pasta] }; const texto = 'RESPOSTAS DO FORMULÁRIO DE DIAGNÓSTICO\\n' + $('Acha o card').first().json.cliente + '\\n\\n' + $('Acha o card').first().json.texto; return '--euforia_respostas\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n' + JSON.stringify(meta) + '\\r\\n--euforia_respostas\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\n\\r\\n' + texto + '\\r\\n--euforia_respostas--'; })() }}",
+        "options": {}
       }
     }
   ],
@@ -490,7 +601,7 @@
       "main": [
         [
           {
-            "node": "Comentário do resumo",
+            "node": "Pasta do cliente",
             "type": "main",
             "index": 0
           }
@@ -502,6 +613,68 @@
         [
           {
             "node": "É tráfego?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasta do cliente": {
+      "main": [
+        [
+          {
+            "node": "Acha pasta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acha pasta": {
+      "main": [
+        [
+          {
+            "node": "Tem pasta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem pasta?": {
+      "main": [
+        [
+          {
+            "node": "Salva respostas no Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cria pasta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria pasta": {
+      "main": [
+        [
+          {
+            "node": "Salva respostas no Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salva respostas no Drive": {
+      "main": [
+        [
+          {
+            "node": "Comentário do resumo",
             "type": "main",
             "index": 0
           }
