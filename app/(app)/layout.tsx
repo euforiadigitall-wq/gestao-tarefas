@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BarChart3, BookOpen, Gauge, ClipboardCheck, Search, CalendarRange, History, KanbanSquare, Repeat, Rocket, ShieldCheck, Sun, UserRound, Users } from "lucide-react";
+import { BarChart3, BookOpen, Gauge, ClipboardCheck, Search, CalendarRange, History, KanbanSquare, Repeat, Rocket, ShieldCheck, Sun, UserRound, UserRoundCheck, Users } from "lucide-react";
 import { BarraAbas, type AtalhoMais } from "@/components/BarraAbas";
 import { BuscaTopo } from "@/components/BuscaTopo";
 import { Logo } from "@/components/Logo";
@@ -40,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/historico", nome: "Histórico", icone: <History size={17} /> },
     { href: "/lancamentos", nome: "Lançamentos", icone: <Rocket size={17} /> },
     ...(papelTrafego ? [{ href: "/trafego", nome: "Tráfego", icone: <Gauge size={17} /> }] : []),
+    ...(pessoa.socia ? [{ href: "/equipe", nome: "Gestão da equipe", icone: <UserRoundCheck size={17} /> }] : []),
     ...(ehAdmin
       ? [
           { href: "/reunioes", nome: "Reuniões", icone: <ClipboardCheck size={17} /> },
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NavLink href="/lancamentos"><Rocket size={17} /> Lançamentos</NavLink>
           <NavLink href="/clientes"><Users size={17} /> Clientes</NavLink>
           {papelTrafego && <NavLink href="/trafego"><Gauge size={17} /> Tráfego</NavLink>}
+          {pessoa.socia && <NavLink href="/equipe"><UserRoundCheck size={17} /> Gestão da equipe</NavLink>}
           {pessoa.papel === "admin" && <NavLink href="/metricas"><BarChart3 size={17} /> Métricas</NavLink>}
           {pessoa.papel === "admin" && <NavLink href="/base-arco"><BookOpen size={17} /> Base Arco</NavLink>}
           {pessoa.papel === "admin" && <NavLink href="/reunioes"><ClipboardCheck size={17} /> Reuniões</NavLink>}
